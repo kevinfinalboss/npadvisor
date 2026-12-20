@@ -4,6 +4,7 @@
 #   2. generate policies and check the simulator says nothing breaks
 #   3. apply them and check, for real, that observed traffic still flows
 #      and that unobserved paths are blocked (A/B against no policies)
+#   4. remove one needed policy and check that the test notices
 #
 # Env: CLUSTER (default npadvisor-e2e), KEEP=1 to keep the cluster,
 #      RECORD=60s recording length.
@@ -125,5 +126,15 @@ log "diff against the cluster"
 "$BIN" diff --context "$CTX" -f "$WORK/flows.json" --live -n demo --fail-on high \
   || fail "diff reports high findings on the generated policies"
 pass "diff --live: no high findings"
+
+log "C: a broken policy set is caught"
+# Without redis' policy the namespace default-deny blocks api -> redis. The
+# chain check must notice, and blame the api tier, or it proves nothing.
+$K -n demo delete networkpolicy redis-npadvisor >/dev/null
+sleep 8
+chain_healthy 20 2>"$WORK/broken.txt" && fail "chain check passed with api -> redis blocked"
+grep -q '^api: ' "$WORK/broken.txt" || { cat "$WORK/broken.txt"; fail "api -> redis breakage not attributed to api"; }
+grep -q '^client: ' "$WORK/broken.txt" && { cat "$WORK/broken.txt"; fail "client -> web should still work"; }
+pass "check fails when api -> redis is blocked, and blames api"
 
 printf '\n\033[32mE2E PASSED\033[0m\n'
