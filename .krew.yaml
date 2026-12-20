@@ -1,0 +1,37 @@
+# Krew plugin manifest template, rendered by krew-release-bot on each release.
+apiVersion: krew.googlecontainertools.github.com/v1alpha2
+kind: Plugin
+metadata:
+  name: npadvisor
+spec:
+  version: {{ .TagName }}
+  homepage: https://github.com/kevinfinalboss/npadvisor
+  shortDescription: Build NetworkPolicies from real traffic, safely
+  description: |
+    Records who talks to whom in the cluster (Cilium Hubble or a short-lived
+    conntrack DaemonSet), generates least-privilege NetworkPolicies (and
+    CiliumNetworkPolicies where needed), simulates what a set of policies
+    would block before you apply it, and audits existing policies against
+    real traffic. It never writes to the cluster except for the temporary
+    recording agents.
+  platforms:
+    - selector:
+        matchLabels: {os: linux, arch: amd64}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_linux_amd64.tar.gz" .TagName }}
+      bin: npadvisor
+    - selector:
+        matchLabels: {os: linux, arch: arm64}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_linux_arm64.tar.gz" .TagName }}
+      bin: npadvisor
+    - selector:
+        matchLabels: {os: darwin, arch: amd64}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_darwin_amd64.tar.gz" .TagName }}
+      bin: npadvisor
+    - selector:
+        matchLabels: {os: darwin, arch: arm64}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_darwin_arm64.tar.gz" .TagName }}
+      bin: npadvisor
+    - selector:
+        matchLabels: {os: windows, arch: amd64}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_windows_amd64.zip" .TagName }}
+      bin: npadvisor.exe

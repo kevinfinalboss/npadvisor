@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/kevinfinalboss/npadvisor/internal/cli.version=$(VERSION)
 
-.PHONY: build test lint example clean
+.PHONY: build test lint example image clean
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o bin/npadvisor ./cmd/npadvisor
@@ -21,6 +21,9 @@ example: build
 	./bin/npadvisor diff -f examples/cilium/flows.json -p examples/cilium/existing-policies.yaml
 	./bin/npadvisor generate -f examples/cilium/flows.json -o policies/cilium/
 	./bin/npadvisor simulate -f examples/cilium/flows.json -p policies/cilium/ --fail-on-block
+
+image:
+	docker build -t npadvisor:dev --build-arg VERSION=$(VERSION) .
 
 clean:
 	rm -rf bin dist policies
