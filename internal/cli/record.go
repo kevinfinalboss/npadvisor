@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"sort"
+	"strings"
 	"syscall"
 	"time"
 
@@ -13,6 +14,7 @@ import (
 	"github.com/kevinfinalboss/npadvisor/pkg/kube"
 	"github.com/kevinfinalboss/npadvisor/pkg/record"
 	"github.com/spf13/cobra"
+	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 )
 
 type kubeFlags struct {
@@ -41,6 +43,9 @@ func newRecordCmd() *cobra.Command {
 		hubbleSvc      string
 		includeDropped bool
 		noEnrich       bool
+		agentImage     string
+		noExisting     bool
+		keepAgent      bool
 	)
 	cmd := &cobra.Command{
 		Use:   "record -o flows.json",
@@ -48,58 +53,88 @@ func newRecordCmd() *cobra.Command {
 		Long: `Watches connections between workloads for a while and writes them, aggregated
 per workload, port and protocol, to a file that generate, simulate and diff read.
 
-Sources:
-  hubble  Reads Cilium's Hubble Relay. Nothing is installed in the cluster:
-          npadvisor port-forwards to the relay service by itself. Requires
-          Cilium with Hubble and Hubble Relay enabled.
+Sources (--source, default auto: hubble if Hubble Relay is found, else conntrack):
 
-Only connection initiations are recorded (TCP SYN, non-reply UDP/SCTP), so each
-connection counts once in the client -> server direction. Traffic from the local
-node to pods (kubelet probes) is ignored, since CNIs always allow it, and flows
-already dropped by current policies are skipped unless --include-dropped.
+  hubble     Reads Cilium's Hubble Relay. Nothing is installed in the cluster:
+             npadvisor port-forwards to the relay service by itself.
+
+  conntrack  For any CNI that routes pod traffic through the node's netfilter
+             (kube-proxy clusters: kindnet, Calico, Flannel...). Deploys a
+             short-lived agent DaemonSet (hostNetwork, CAP_NET_ADMIN) in a
+             fresh npadvisor-xxxxxx namespace, reads every node's connection
+             tracking table, and removes the namespace when done, also on
+             Ctrl-C. Also records connections already open at the start.
+             Service traffic is resolved to the backend pod and port.
+             Not suitable for Cilium with kube-proxy replacement: use hubble.
+
+Each connection counts once, in the client -> server direction. Traffic from
+the local node to pods (kubelet probes) is ignored, since CNIs always allow it.
+With hubble, flows already dropped by current policies are skipped unless
+--include-dropped.
 
 Press Ctrl-C to stop early; what was recorded so far is saved.`,
 		Example: `  # record 30 minutes of the shop namespace
   npadvisor record -n shop --duration 30m -o flows.json
 
   # whole cluster, relay already reachable (e.g. cilium hubble port-forward)
-  npadvisor record --hubble-addr localhost:4245 --duration 1h -o flows.json`,
+  npadvisor record --hubble-addr localhost:4245 --duration 1h -o flows.json
+
+  # a cluster without Cilium: short-lived conntrack agents on every node
+  npadvisor record --source conntrack --duration 30m -o flows.json`,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			if source != "hubble" {
-				return fmt.Errorf("unknown source %q (supported: hubble)", source)
-			}
 			ctx, cancel := signal.NotifyContext(cmd.Context(), os.Interrupt, syscall.SIGTERM)
 			defer cancel()
 			errOut := cmd.ErrOrStderr()
 
-			needKube := hubbleAddr == "" || !noEnrich
 			var kc *kube.Client
-			if needKube {
+			if source != "hubble" || hubbleAddr == "" || !noEnrich {
 				var err error
 				if kc, err = kf.client(); err != nil {
 					return err
 				}
 			}
-
-			addr := hubbleAddr
-			if addr == "" {
-				fwdCtx, stopFwd := context.WithCancel(context.Background())
-				defer stopFwd()
-				var err error
-				addr, err = kc.PortForwardService(fwdCtx, hubbleNS, hubbleSvc, 0)
-				if err != nil {
-					return fmt.Errorf("port-forward to hubble relay (%s/%s): %w\nis Hubble Relay enabled? (cilium hubble enable --relay)", hubbleNS, hubbleSvc, err)
-				}
-				fmt.Fprintf(errOut, "connected to hubble relay %s/%s via %s\n", hubbleNS, hubbleSvc, addr)
+			if source == "auto" {
+				source = detectSource(ctx, kc, hubbleNS, hubbleSvc, hubbleAddr)
+				fmt.Fprintf(errOut, "using source %q (override with --source)\n", source)
 			}
 
 			agg := flow.NewAggregator()
 			stats := &record.Stats{}
-			src := record.NewHubbleSource(record.HubbleOptions{
-				Addr:           addr,
-				Namespaces:     namespaces,
-				IncludeDropped: includeDropped,
-			})
+			var src interface {
+				Run(context.Context, *flow.Aggregator, *record.Stats) error
+			}
+			switch source {
+			case "hubble":
+				addr := hubbleAddr
+				if addr == "" {
+					fwdCtx, stopFwd := context.WithCancel(context.Background())
+					defer stopFwd()
+					var err error
+					addr, err = kc.PortForwardService(fwdCtx, hubbleNS, hubbleSvc, 0)
+					if err != nil {
+						return fmt.Errorf("port-forward to hubble relay (%s/%s): %w\nis Hubble Relay enabled? (cilium hubble enable --relay)", hubbleNS, hubbleSvc, err)
+					}
+					fmt.Fprintf(errOut, "connected to hubble relay %s/%s via %s\n", hubbleNS, hubbleSvc, addr)
+				}
+				src = record.NewHubbleSource(record.HubbleOptions{
+					Addr:           addr,
+					Namespaces:     namespaces,
+					IncludeDropped: includeDropped,
+				})
+			case "conntrack":
+				if agentImage == "" {
+					agentImage = defaultAgentImage()
+				}
+				src = record.NewConntrackSource(kc, record.ConntrackOptions{
+					Image:           agentImage,
+					Namespaces:      namespaces,
+					IncludeExisting: !noExisting,
+					KeepAgent:       keepAgent,
+					Log:             errOut,
+				})
+			default:
+				return fmt.Errorf("unknown source %q (auto, hubble, conntrack)", source)
+			}
 
 			runCtx := ctx
 			if duration > 0 {
@@ -159,7 +194,10 @@ Press Ctrl-C to stop early; what was recorded so far is saved.`,
 		},
 	}
 	kf.register(cmd)
-	cmd.Flags().StringVar(&source, "source", "hubble", "where to read traffic from: hubble")
+	cmd.Flags().StringVar(&source, "source", "auto", "where to read traffic from: auto, hubble or conntrack")
+	cmd.Flags().StringVar(&agentImage, "agent-image", "", "conntrack agent image (default: ghcr.io/kevinfinalboss/npadvisor matching this version)")
+	cmd.Flags().BoolVar(&noExisting, "no-existing", false, "conntrack: don't record connections already open when the agents start")
+	cmd.Flags().BoolVar(&keepAgent, "keep-agent", false, "conntrack: leave the agent namespace in place when done (debugging)")
 	cmd.Flags().DurationVarP(&duration, "duration", "d", 10*time.Minute, "how long to record (0 = until Ctrl-C)")
 	cmd.Flags().StringVarP(&output, "output", "o", "flows.json", "file to write")
 	cmd.Flags().StringSliceVarP(&namespaces, "namespace", "n", nil, "only record flows with a pod in these namespaces (repeatable)")
@@ -169,6 +207,26 @@ Press Ctrl-C to stop early; what was recorded so far is saved.`,
 	cmd.Flags().BoolVar(&includeDropped, "include-dropped", false, "also record flows that current policies drop")
 	cmd.Flags().BoolVar(&noEnrich, "no-enrich", false, "don't look pods up in the API for full labels and named ports")
 	return cmd
+}
+
+// detectSource picks hubble when a Hubble Relay is reachable, else conntrack.
+func detectSource(ctx context.Context, kc *kube.Client, ns, svc, addr string) string {
+	if addr != "" {
+		return "hubble"
+	}
+	if _, err := kc.Clientset.CoreV1().Services(ns).Get(ctx, svc, metav1.GetOptions{}); err == nil {
+		return "hubble"
+	}
+	return "conntrack"
+}
+
+// defaultAgentImage is the published image for this build.
+func defaultAgentImage() string {
+	tag := version
+	if tag == "" || tag == "dev" || strings.Contains(tag, "dirty") || strings.Contains(tag, "-g") {
+		tag = "latest"
+	}
+	return "ghcr.io/kevinfinalboss/npadvisor:" + strings.TrimPrefix(tag, "v")
 }
 
 func durationLabel(d time.Duration) string {
