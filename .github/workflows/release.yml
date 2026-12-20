@@ -27,6 +27,16 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+  krew:
+    # Opens the version-bump PR on kubernetes-sigs/krew-index. Only works once
+    # the plugin is in the index (the first submission is a manual PR).
+    needs: binaries
+    if: ${{ !contains(github.ref_name, '-') }}   # skip pre-releases
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: rajatjindal/krew-release-bot@v0.0.51
+
   image:
     # The agent image used by `record --source conntrack`.
     runs-on: ubuntu-latest
