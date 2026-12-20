@@ -1,5 +1,9 @@
 # npadvisor
 
+[![ci](https://github.com/kevinfinalboss/npadvisor/actions/workflows/ci.yml/badge.svg)](https://github.com/kevinfinalboss/npadvisor/actions/workflows/ci.yml)
+[![release](https://img.shields.io/github/v/release/kevinfinalboss/npadvisor)](https://github.com/kevinfinalboss/npadvisor/releases/latest)
+[![license](https://img.shields.io/github/license/kevinfinalboss/npadvisor)](LICENSE)
+
 **See who talks to whom in your Kubernetes cluster, generate least-privilege NetworkPolicies from real traffic, and find out what would break *before* you apply them.**
 
 Most clusters run without NetworkPolicies. Usually that isn't because people don't care. It's because nobody knows the full communication map, and a wrong `default-deny` takes production down. npadvisor closes that gap:
@@ -134,6 +138,8 @@ Two sources; `--source auto` (the default) uses Hubble when it finds Hubble Rela
 - **What is skipped, and why.** Node-to-pod traffic (kubelet probes) is ignored because CNIs always allow it, and so are Cilium's health traffic and node-to-node traffic. With Hubble, flows the current policies already drop are left out unless `--include-dropped`. A summary at the end says how much was skipped.
 - **Stopping early.** Ctrl-C saves what was recorded so far.
 
+**Permissions.** Both sources read pods, ReplicaSets, Jobs and namespaces to resolve workloads. `hubble` also needs `services` get and `pods/portforward` in the relay's namespace (unless `--hubble-addr`). `conntrack` additionally creates and deletes a namespace and a DaemonSet, follows the agents' logs (`pods/log`), and watches pods, services and nodes cluster-wide. Admission policies (Kyverno, Gatekeeper, PSA exemptions) must allow a `hostNetwork` pod with `NET_ADMIN` in `npadvisor-*` namespaces; with `--agent-image` you can point at a mirror if nodes can't pull from `ghcr.io`.
+
 ## Cilium
 
 npadvisor switches to Cilium semantics automatically for Hubble recordings (`--cni auto`; force with `--cni cilium|generic`). The differences matter in practice:
@@ -183,6 +189,10 @@ This was validated against a live k3s + Cilium 1.20 cluster: every flow Cilium f
 - Generated policies and `unused-rule` findings only know about traffic that was observed. **Record long enough** to see cron jobs, batch work and failover paths before enforcing them.
 - A namespace-wide `default-deny` also affects pods that produced no traffic during the recording.
 - How pod IPs inside `ipBlock` are handled depends on the CNI. The simulator flags this case.
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the commit convention and the checks to run (`make lint test example e2e`).
 
 ## License
 
