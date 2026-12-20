@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -25,6 +26,10 @@ const (
 type Endpoint struct {
 	Kind EndpointKind `json:"kind"`
 	IP   string       `json:"ip,omitempty"`
+	// Entities are the special identities the CNI gave a non-pod endpoint,
+	// using Cilium's names: world, host, remote-node, kube-apiserver,
+	// ingress. Empty means an ordinary external address (world).
+	Entities []string `json:"entities,omitempty"`
 
 	// The fields below are only set for KindPod.
 	Namespace       string            `json:"namespace,omitempty"`
@@ -35,10 +40,38 @@ type Endpoint struct {
 	// NamedPorts maps container port names to numbers, so policies that
 	// reference ports by name can be evaluated.
 	NamedPorts map[string]int32 `json:"namedPorts,omitempty"`
+
+	// PodName is one pod seen for the workload. Only used while recording,
+	// to look the pod up in the API; not persisted.
+	PodName string `json:"-"`
 }
 
 // IsPod reports whether the endpoint is a pod in the cluster.
 func (e Endpoint) IsPod() bool { return e.Kind == KindPod }
+
+// IsWorld reports whether the endpoint is an ordinary address outside the
+// cluster, as opposed to a pod or a node/apiserver/ingress identity.
+func (e Endpoint) IsWorld() bool {
+	if e.IsPod() {
+		return false
+	}
+	for _, en := range e.Entities {
+		if en != "world" && en != "world-ipv4" && en != "world-ipv6" {
+			return false
+		}
+	}
+	return true
+}
+
+// HasEntity reports whether the endpoint carries the given entity.
+func (e Endpoint) HasEntity(name string) bool {
+	for _, en := range e.Entities {
+		if en == name {
+			return true
+		}
+	}
+	return false
+}
 
 // Key identifies the workload (or external IP) behind an endpoint.
 func (e Endpoint) Key() string {
@@ -52,6 +85,9 @@ func (e Endpoint) Key() string {
 func (e Endpoint) String() string {
 	if e.IsPod() {
 		return e.Namespace + "/" + e.Workload
+	}
+	if !e.IsWorld() {
+		return e.IP + " (" + strings.Join(e.Entities, ",") + ")"
 	}
 	return e.IP
 }
@@ -88,11 +124,14 @@ func (f Flow) String() string {
 
 // Recording is the file format produced by `npadvisor record`.
 type Recording struct {
-	Version string    `json:"version"`
-	Cluster string    `json:"cluster,omitempty"`
-	Start   time.Time `json:"start,omitempty"`
-	End     time.Time `json:"end,omitempty"`
-	Flows   []Flow    `json:"flows"`
+	Version string `json:"version"`
+	Cluster string `json:"cluster,omitempty"`
+	// Source is the collector that produced the recording, e.g. "hubble".
+	// Tools use it to pick CNI-specific semantics.
+	Source string    `json:"source,omitempty"`
+	Start  time.Time `json:"start,omitempty"`
+	End    time.Time `json:"end,omitempty"`
+	Flows  []Flow    `json:"flows"`
 }
 
 // Load reads a recording from a JSON file.

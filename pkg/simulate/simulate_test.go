@@ -251,7 +251,7 @@ spec: {podSelector: {}}`,
 			if err != nil {
 				t.Fatal(err)
 			}
-			rep, err := Run([]flow.Flow{tt.flow}, pols)
+			rep, err := Run([]flow.Flow{tt.flow}, pols, Options{})
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -276,7 +276,7 @@ spec:
 	if err != nil {
 		t.Fatal(err)
 	}
-	rep, err := Run([]flow.Flow{tcp(web, api, 8080), tcp(web, api, 9090)}, pols)
+	rep, err := Run([]flow.Flow{tcp(web, api, 8080), tcp(web, api, 9090)}, pols, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -286,7 +286,7 @@ spec:
 
 	// Without named-port info the simulator must not guess, and must say so.
 	api.NamedPorts = nil
-	rep, err = Run([]flow.Flow{tcp(web, api, 8080)}, pols)
+	rep, err = Run([]flow.Flow{tcp(web, api, 8080)}, pols, Options{})
 	if err != nil {
 		t.Fatal(err)
 	}

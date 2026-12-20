@@ -1,0 +1,56 @@
+# Policies as someone might write them on a Cilium cluster.
+#
+# 1. "Allow the gateway" with an ipBlock: on Cilium, ipBlock never matches the
+#    ingress proxy's identity, so the dashboard is unreachable.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: dashboard
+  namespace: dashboard
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: dashboard
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.42.0.0/16
+      ports:
+        - port: http
+---
+# 2. "egress: [{}]" written as if it meant "allow all egress" (it does in a
+#    Kubernetes NetworkPolicy). In Cilium it allows nothing: DNS and SMTP break.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: vaultwarden
+  namespace: vault
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: vaultwarden
+  ingress:
+    - fromEntities: [host, ingress]
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+  egress:
+    - {}
+---
+# 3. Metrics open to the whole cluster although only the dashboard reads them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: victoria-metrics
+  namespace: monitoring
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: victoria-metrics
+  ingress:
+    - from:
+        - namespaceSelector: {}
+      ports:
+        - port: 8428

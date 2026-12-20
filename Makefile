@@ -18,6 +18,9 @@ example: build
 	./bin/npadvisor simulate -f examples/boutique/flows.json -p examples/boutique/existing-policy.yaml || true
 	./bin/npadvisor generate -f examples/boutique/flows.json -o policies/
 	./bin/npadvisor simulate -f examples/boutique/flows.json -p policies/
+	./bin/npadvisor diff -f examples/cilium/flows.json -p examples/cilium/existing-policies.yaml
+	./bin/npadvisor generate -f examples/cilium/flows.json -o policies/cilium/
+	./bin/npadvisor simulate -f examples/cilium/flows.json -p policies/cilium/ --fail-on-block
 
 clean:
 	rm -rf bin dist policies

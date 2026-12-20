@@ -1,0 +1,208 @@
+{
+  "version": "v1alpha1",
+  "cluster": "demo",
+  "source": "hubble",
+  "start": "2026-12-20T01:00:00Z",
+  "end": "2026-12-20T02:00:00Z",
+  "flows": [
+    {
+      "src": {
+        "kind": "External",
+        "ip": "10.42.1.10",
+        "entities": [
+          "ingress"
+        ]
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.42.0.1",
+        "namespace": "dashboard",
+        "workload": "dashboard",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "dashboard"
+        },
+        "namedPorts": {
+          "http": 3000
+        }
+      },
+      "port": 3000,
+      "protocol": "TCP",
+      "count": 120,
+      "firstSeen": "2026-12-20T01:00:00Z",
+      "lastSeen": "2026-12-20T02:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "External",
+        "ip": "10.42.1.10",
+        "entities": [
+          "ingress"
+        ]
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.42.0.1",
+        "namespace": "vault",
+        "workload": "vaultwarden",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "vaultwarden"
+        },
+        "namedPorts": {
+          "http": 8080
+        }
+      },
+      "port": 8080,
+      "protocol": "TCP",
+      "count": 45,
+      "firstSeen": "2026-12-20T01:00:00Z",
+      "lastSeen": "2026-12-20T02:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.42.0.1",
+        "namespace": "dashboard",
+        "workload": "dashboard",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "dashboard"
+        },
+        "namedPorts": {
+          "http": 3000
+        }
+      },
+      "dst": {
+        "kind": "External",
+        "ip": "192.168.1.10",
+        "entities": [
+          "host",
+          "kube-apiserver"
+        ]
+      },
+      "port": 6443,
+      "protocol": "TCP",
+      "count": 60,
+      "firstSeen": "2026-12-20T01:00:00Z",
+      "lastSeen": "2026-12-20T02:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.42.0.1",
+        "namespace": "dashboard",
+        "workload": "dashboard",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "dashboard"
+        },
+        "namedPorts": {
+          "http": 3000
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.42.0.1",
+        "namespace": "monitoring",
+        "workload": "victoria-metrics",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "victoria-metrics"
+        },
+        "namedPorts": {
+          "http": 8428
+        }
+      },
+      "port": 8428,
+      "protocol": "TCP",
+      "count": 60,
+      "firstSeen": "2026-12-20T01:00:00Z",
+      "lastSeen": "2026-12-20T02:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.42.0.1",
+        "namespace": "dashboard",
+        "workload": "dashboard",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "dashboard"
+        },
+        "namedPorts": {
+          "http": 3000
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.42.0.1",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 200,
+      "firstSeen": "2026-12-20T01:00:00Z",
+      "lastSeen": "2026-12-20T02:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.42.0.1",
+        "namespace": "vault",
+        "workload": "vaultwarden",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "vaultwarden"
+        },
+        "namedPorts": {
+          "http": 8080
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.42.0.1",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 12,
+      "firstSeen": "2026-12-20T01:00:00Z",
+      "lastSeen": "2026-12-20T02:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.42.0.1",
+        "namespace": "vault",
+        "workload": "vaultwarden",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "vaultwarden"
+        },
+        "namedPorts": {
+          "http": 8080
+        }
+      },
+      "dst": {
+        "kind": "External",
+        "ip": "203.0.113.25"
+      },
+      "port": 587,
+      "protocol": "TCP",
+      "count": 3,
+      "firstSeen": "2026-12-20T01:00:00Z",
+      "lastSeen": "2026-12-20T02:00:00Z"
+    }
+  ]
+}
