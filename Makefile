@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/kevinfinalboss/npadvisor/internal/cli.version=$(VERSION)
 
-.PHONY: build test lint example image clean
+.PHONY: build test lint example e2e image clean
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o bin/npadvisor ./cmd/npadvisor
@@ -24,6 +24,10 @@ example: build
 
 image:
 	docker build -t npadvisor:dev --build-arg VERSION=$(VERSION) .
+
+# Records, generates, applies and verifies policies on a kind cluster.
+e2e:
+	./test/kind/e2e.sh
 
 clean:
 	rm -rf bin dist policies

@@ -1,0 +1,7 @@
+# Two workers so cross-node traffic and deduplication are exercised.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+  - role: worker
+  - role: worker
