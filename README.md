@@ -6,29 +6,48 @@ Most clusters run without NetworkPolicies. Usually that isn't because people don
 
 | | |
 |---|---|
-| `record` | Records the traffic your workloads actually exchange (today from Cilium's Hubble; nothing is installed in the cluster). |
+| `record` | Records the traffic your workloads actually exchange, from Cilium's Hubble (nothing installed) or, on any other CNI, from short-lived conntrack agents it removes when done. |
 | `generate` | Writes a default-deny plus one minimal policy per workload from what was observed. |
 | `simulate` | Replays the recorded traffic against any set of policies (generated, handwritten, in Git or live in the cluster) and shows exactly what would be dropped, and by which policy. |
 | `diff` | Audits existing policies against reality: blocked traffic, unprotected workloads, rules wider than the traffic they carry, rules nobody uses. It also writes verified fixes. |
 
-npadvisor **never writes to your cluster**. It produces YAML for you to review and commit, so it fits GitOps (Argo CD, Flux) and code review.
+npadvisor **never writes your policies to the cluster**. The only thing it ever creates is the temporary recording agent of `record --source conntrack`, in its own namespace, deleted at the end. It produces YAML for you to review and commit, so it fits GitOps (Argo CD, Flux) and code review.
 
 It is **CNI-aware**: it knows that on Cilium an `ipBlock` never matches the ingress proxy, the nodes or the apiserver, and it reads and writes `CiliumNetworkPolicy` where a plain NetworkPolicy can't express the rule ([details](#cilium)).
+
+## Install
+
+**kubectl plugin** (via [krew](https://krew.sigs.k8s.io/)):
+
+```bash
+kubectl krew install npadvisor
+kubectl npadvisor --help
+```
+
+**Binary:** download the archive for your OS and architecture (Linux, macOS, Windows; amd64 and arm64) from the [latest release](https://github.com/kevinfinalboss/npadvisor/releases/latest), check it against `checksums.txt` and put `npadvisor` on your `PATH`.
+
+**From source:** `make build` (Go 1.27+) writes `bin/npadvisor`.
+
+**Agent image.** `record --source conntrack` runs `ghcr.io/kevinfinalboss/npadvisor` on the nodes, at the same version as the CLI (`--agent-image` to use a mirror). Images are multi-arch and signed with keyless cosign:
+
+```bash
+cosign verify ghcr.io/kevinfinalboss/npadvisor:0.1.0 \
+  --certificate-identity-regexp 'https://github.com/kevinfinalboss/npadvisor/.github/workflows/release.yml@refs/tags/v.*' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
 
 ## Quick start
 
 ```bash
-make build
-
-# 1. record an hour of traffic (needs Cilium with Hubble Relay)
-./bin/npadvisor record --duration 1h -o flows.json
+# 1. record an hour of traffic (Hubble if Cilium has it, otherwise conntrack agents)
+npadvisor record --duration 1h -o flows.json
 
 # 2. what do the policies already in the cluster get wrong?
-./bin/npadvisor diff -f flows.json --live
+npadvisor diff -f flows.json --live
 
 # 3. generate least-privilege policies and prove they don't break anything
-./bin/npadvisor generate -f flows.json -o policies/
-./bin/npadvisor simulate -f flows.json -p policies/
+npadvisor generate -f flows.json -o policies/
+npadvisor simulate -f flows.json -p policies/
 ```
 
 No cluster at hand? Every command except `record` works offline on the bundled examples:
@@ -106,10 +125,13 @@ npadvisor generate -f monday.json -f batch-night.json  # merge several recording
 npadvisor record -n shop -n payments --duration 30m -o flows.json
 ```
 
-- **Source: Hubble.** npadvisor port-forwards to `hubble-relay` by itself (or takes `--hubble-addr`) and streams flows. Nothing is deployed.
-- **One entry per connection.** Only connection openings are kept (TCP SYN, non-reply UDP/SCTP), so each connection counts once, client → server.
+Two sources; `--source auto` (the default) uses Hubble when it finds Hubble Relay and conntrack otherwise.
+
+- **`hubble`: Cilium.** npadvisor port-forwards to `hubble-relay` by itself (or takes `--hubble-addr`) and streams flows. Nothing is deployed. Only connection openings are kept (TCP SYN, non-reply UDP/SCTP).
+- **`conntrack`: any CNI that sends pod traffic through the node's netfilter** (kube-proxy clusters: kindnet, Calico, Flannel, ...). npadvisor creates a fresh `npadvisor-xxxxxx` namespace with a DaemonSet of agents (`hostNetwork`, only `CAP_NET_ADMIN`, read-only root filesystem; the namespace is labeled for the `privileged` Pod Security level) that stream each node's connection tracking table, and deletes the namespace when recording ends, also on Ctrl-C (`--keep-agent` keeps it for debugging). Connections already open when the agents start are recorded too (`--no-existing` to skip them), Service traffic is resolved to the backend pod and target port, and a connection seen on both nodes is counted once. Not for Cilium with kube-proxy replacement, where traffic bypasses netfilter: use `hubble` there.
+- **One entry per connection**, client → server.
 - **Workload identities come from the API.** Pods are resolved through their owner references (Pod → ReplicaSet → Deployment, Job → CronJob), with full labels, namespace labels and named ports.
-- **What is skipped, and why.** Node-to-pod traffic (kubelet probes) is ignored because CNIs always allow it, and so is Cilium's health traffic. Flows the current policies already drop are left out unless `--include-dropped`. A summary at the end says how much was skipped.
+- **What is skipped, and why.** Node-to-pod traffic (kubelet probes) is ignored because CNIs always allow it, and so are Cilium's health traffic and node-to-node traffic. With Hubble, flows the current policies already drop are left out unless `--include-dropped`. A summary at the end says how much was skipped.
 - **Stopping early.** Ctrl-C saves what was recorded so far.
 
 ## Cilium
@@ -150,8 +172,9 @@ This was validated against a live k3s + Cilium 1.20 cluster: every flow Cilium f
 - [x] `record` from Hubble, with workload resolution and enrichment from the API
 - [x] Cilium semantics and CiliumNetworkPolicy support
 - [x] `diff`: blocked traffic, gaps, broad and unused rules, verified fixes
-- [ ] conntrack collector (ephemeral DaemonSet) for clusters without Hubble
-- [ ] kubectl plugin via krew, release binaries and signed images
+- [x] conntrack collector (ephemeral DaemonSet) for clusters without Hubble
+- [x] kubectl plugin via krew, release binaries and signed images
+- [x] end-to-end test on kind: record, generate, apply, verify enforcement
 - [ ] Helm chart for continuous mode (agent + server)
 - [ ] Web UI: communication graph and interactive simulation
 
