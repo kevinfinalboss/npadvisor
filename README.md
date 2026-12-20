@@ -30,7 +30,7 @@ kubectl npadvisor --help
 
 **Binary:** download the archive for your OS and architecture (Linux, macOS, Windows; amd64 and arm64) from the [latest release](https://github.com/kevinfinalboss/npadvisor/releases/latest), check it against `checksums.txt` and put `npadvisor` on your `PATH`.
 
-**From source:** `make build` (Go 1.27+) writes `bin/npadvisor`.
+**From source:** `make build` (Go 1.27.5+) writes `bin/npadvisor`.
 
 **Agent image.** `record --source conntrack` runs `ghcr.io/kevinfinalboss/npadvisor` on the nodes, at the same version as the CLI (`--agent-image` to use a mirror). Images are multi-arch and signed with keyless cosign:
 
@@ -192,7 +192,7 @@ This was validated against a live k3s + Cilium 1.20 cluster: every flow Cilium f
 
 ## Contributing
 
-Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the commit convention and the checks to run (`make lint test example e2e`).
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the commit convention and the checks to run (`make lint vuln test example e2e`).
 
 ## License
 

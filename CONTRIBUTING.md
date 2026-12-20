@@ -43,7 +43,7 @@ own sections; `docs`, `test`, `ci`, `chore`, `style`, `refactor` and
 ## Before sending a change
 
 ```bash
-make lint test      # gofmt, go vet, unit tests with -race
+make lint vuln test # golangci-lint, govulncheck, unit tests with -race
 make example        # offline demo on the bundled recordings
 make e2e            # kind cluster end to end (needs kind and docker)
 ```

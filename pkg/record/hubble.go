@@ -218,7 +218,7 @@ func isReply(hf *flowpb.Flow) bool {
 	if r := hf.GetIsReply(); r != nil {
 		return r.GetValue()
 	}
-	return hf.GetReply()
+	return hf.GetReply() //nolint:staticcheck // fallback for Hubble versions that don't set IsReply
 }
 
 type epKind int

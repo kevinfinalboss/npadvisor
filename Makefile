@@ -1,7 +1,7 @@
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/kevinfinalboss/npadvisor/internal/cli.version=$(VERSION)
 
-.PHONY: build test lint example e2e image clean
+.PHONY: build test lint vuln example e2e image clean
 
 build:
 	go build -ldflags "$(LDFLAGS)" -o bin/npadvisor ./cmd/npadvisor
@@ -9,9 +9,16 @@ build:
 test:
 	go test -race -cover ./...
 
+GOLANGCI_LINT_VERSION := v2.16.0
+GOVULNCHECK_VERSION := v1.11.0
+
 lint:
-	gofmt -l . | (! grep .)
-	go vet ./...
+	go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@$(GOLANGCI_LINT_VERSION) run ./...
+
+# Known vulnerabilities in dependencies and the Go standard library that
+# the code actually reaches.
+vuln:
+	go run golang.org/x/vuln/cmd/govulncheck@$(GOVULNCHECK_VERSION) ./...
 
 # Runs the offline demo against the bundled example recording.
 example: build

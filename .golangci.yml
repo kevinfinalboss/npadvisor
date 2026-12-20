@@ -1,0 +1,27 @@
+version: "2"
+
+linters:
+  default: standard   # errcheck, govet, ineffassign, staticcheck, unused
+  enable:
+    - errorlint
+    - misspell
+    - nolintlint
+    - unconvert
+    - bodyclose
+  settings:
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    presets:
+      # unchecked Close/Flush/Fprint* errors: output to a terminal or a
+      # file being closed after its contents were already handled
+      - std-error-handling
+    rules:
+      # De Morgan rewrites are not clearer for the address checks.
+      - linters: [staticcheck]
+        text: "QF1001:"
+
+formatters:
+  enable:
+    - gofmt
