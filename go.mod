@@ -1,6 +1,6 @@
 module github.com/kevinfinalboss/npadvisor
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/cilium/cilium v1.20.6
