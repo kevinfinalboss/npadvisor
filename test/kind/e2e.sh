@@ -41,11 +41,26 @@ $K apply -f "$ROOT/test/kind/demo.yaml" >/dev/null
 $K -n demo rollout status deploy --timeout=300s >/dev/null
 $K create namespace other --dry-run=client -o yaml | $K apply -f - >/dev/null
 
-client_failures() { # FAIL lines in the client's log over the last $1 seconds
-  $K -n demo logs deploy/client --since="${1}s" | grep -c FAIL || true
+# Each tier (client -> web -> api -> redis) logs "ok"/"FAIL" once a second for
+# its call to the next one. A broken edge fails every call, but a single
+# miss can be a pod's listener restarting between requests, so a tier
+# counts as healthy with calls that succeeded and at most one FAIL.
+chain_healthy() { # $1: window in seconds
+  local d logs ok bad healthy=0
+  for d in client web api; do
+    logs=$($K -n demo logs -l "app.kubernetes.io/name=$d" --since="${1}s" --tail=-1 2>/dev/null || true)
+    ok=$(grep -c ' ok$' <<<"$logs" || true)
+    bad=$(grep -c FAIL <<<"$logs" || true)
+    if [ "$ok" -eq 0 ] || [ "$bad" -gt 1 ]; then
+      healthy=1
+      printf '%s: %s ok, %s FAIL in the last %ss\n' "$d" "$ok" "$bad" "$1" >&2
+      tail -n 8 <<<"$logs" | sed 's/^/    /' >&2
+    fi
+  done
+  return $healthy
 }
 sleep 10
-[ "$(client_failures 10)" = 0 ] || fail "demo app unhealthy before the test"
+chain_healthy 10 || fail "demo app unhealthy before the test"
 
 log "record ($RECORD, conntrack)"
 "$BIN" record --context "$CTX" --source conntrack --agent-image npadvisor:e2e \
@@ -100,7 +115,10 @@ sleep 8
 [ "$(probe | grep -c blocked)" = 4 ] || fail "unobserved paths should be blocked with the policies"
 pass "other namespace -> web/api/redis and client -> redis blocked"
 sleep 20
-[ "$(client_failures 20)" = 0 ] || fail "observed traffic broke after applying the policies"
+if ! chain_healthy 20; then
+  cat "$WORK/policies.yaml" >&2
+  fail "observed traffic broke after applying the policies"
+fi
 pass "observed traffic still flows (client -> web -> api -> redis)"
 
 log "diff against the cluster"

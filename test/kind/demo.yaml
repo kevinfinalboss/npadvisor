@@ -45,9 +45,13 @@ spec:
           command: ["sh", "-c"]
           args:
             - |
+              # calls redis in its own loop, so serving never waits on it
+              while true; do
+                if timeout 3 redis-cli -h redis ping >/dev/null 2>&1; then echo "$(date +%T) ok"; else echo "$(date +%T) FAIL"; fi
+                sleep 1
+              done &
               while true; do
                 { echo -e "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"; } | nc -l -p 9000 >/dev/null 2>&1
-                redis-cli -h redis ping >/dev/null 2>&1
               done
 ---
 apiVersion: v1
@@ -73,8 +77,12 @@ spec:
           command: ["sh", "-c"]
           args:
             - |
+              # calls api in its own loop, so serving never waits on it
               while true; do
-                wget -q -T 2 -O /dev/null http://api.demo.svc.cluster.local:9000/ 2>/dev/null
+                if wget -q -T 3 -O /dev/null http://api.demo.svc.cluster.local:9000/; then echo "$(date +%T) ok"; else echo "$(date +%T) FAIL"; fi
+                sleep 1
+              done &
+              while true; do
                 { echo -e "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok"; } | nc -l -p 8080 -w 3 >/dev/null 2>&1
               done
 ---
