@@ -1,11 +1,13 @@
 # The npadvisor image: used as the node agent by `record --source conntrack`.
-FROM golang:1.27 AS build
+# Cross-compiles on the build host instead of emulating the target arch.
+FROM --platform=$BUILDPLATFORM golang:1.27 AS build
 WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
 ARG VERSION=dev
-RUN CGO_ENABLED=0 go build -trimpath \
+ARG TARGETOS TARGETARCH
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -trimpath \
       -ldflags "-s -w -X github.com/kevinfinalboss/npadvisor/internal/cli.version=${VERSION}" \
       -o /out/npadvisor ./cmd/npadvisor
 

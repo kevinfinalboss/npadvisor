@@ -35,3 +35,7 @@ spec:
         matchLabels: {os: windows, arch: amd64}
       {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_windows_amd64.zip" .TagName }}
       bin: npadvisor.exe
+    - selector:
+        matchLabels: {os: windows, arch: arm64}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_windows_arm64.zip" .TagName }}
+      bin: npadvisor.exe
