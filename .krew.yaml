@@ -14,6 +14,12 @@ spec:
     would block before you apply it, and audits existing policies against
     real traffic. It never writes to the cluster except for the temporary
     recording agents.
+  caveats: |
+    "record --source conntrack" (the default when the cluster has no Hubble
+    Relay) creates a temporary namespace with a hostNetwork DaemonSet that
+    has CAP_NET_ADMIN, so it needs permission to create namespaces and
+    DaemonSets, and the namespace is labeled for the privileged Pod
+    Security level. It is deleted when recording ends.
   platforms:
     - selector:
         matchLabels: {os: linux, arch: amd64}
