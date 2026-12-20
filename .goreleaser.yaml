@@ -32,8 +32,20 @@ checksum:
   name_template: checksums.txt
 
 changelog:
+  # Commits follow Conventional Commits (see CONTRIBUTING.md).
   sort: asc
+  groups:
+    - title: Features
+      regexp: '^feat(\(.+\))?!?:'
+      order: 0
+    - title: Bug fixes
+      regexp: '^fix(\(.+\))?!?:'
+      order: 1
+    - title: Performance
+      regexp: '^perf(\(.+\))?!?:'
+      order: 2
+    - title: Other changes
+      order: 999
   filters:
     exclude:
-      - "^docs:"
-      - "^test:"
+      - '^(docs|test|ci|chore|style|refactor|build)(\(.+\))?:'
