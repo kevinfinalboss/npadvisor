@@ -80,7 +80,7 @@ default-deny semantics. Features that can't be evaluated are reported.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringSliceVarP(&flowsPaths, "flows", "f", nil, "recordings produced by `npadvisor record`; repeat to merge several (required)")
+	cmd.Flags().StringSliceVarP(&flowsPaths, "flows", "f", nil, "recordings made with npadvisor record; repeat to merge several (required)")
 	cmd.Flags().StringSliceVarP(&policyPaths, "policies", "p", nil, "policy files or directories (repeatable); NetworkPolicy, CiliumNetworkPolicy and CiliumClusterwideNetworkPolicy")
 	cmd.Flags().StringVarP(&output, "output", "o", "table", "output format: table or json")
 	cmd.Flags().BoolVar(&showAll, "all", false, "list allowed flows too, not only blocked ones")

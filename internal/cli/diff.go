@@ -111,7 +111,7 @@ enough to cover cron jobs, failover paths and batch windows.`,
 			return nil
 		},
 	}
-	cmd.Flags().StringSliceVarP(&flowsPaths, "flows", "f", nil, "recordings produced by `npadvisor record`; repeat to merge several (required)")
+	cmd.Flags().StringSliceVarP(&flowsPaths, "flows", "f", nil, "recordings made with npadvisor record; repeat to merge several (required)")
 	cmd.Flags().StringSliceVarP(&policyPaths, "policies", "p", nil, "policy files or directories (repeatable)")
 	cmd.Flags().BoolVar(&live, "live", false, "read the policies currently in the cluster")
 	cmd.Flags().StringVar(&cni, "cni", "auto", cniFlagHelp)

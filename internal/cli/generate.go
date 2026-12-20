@@ -52,7 +52,7 @@ func newGenerateCmd() *cobra.Command {
 			return writePerNamespace(outDir, res.Policies, cmd)
 		},
 	}
-	cmd.Flags().StringSliceVarP(&flowsPaths, "flows", "f", nil, "recordings produced by `npadvisor record`; repeat to merge several (required)")
+	cmd.Flags().StringSliceVarP(&flowsPaths, "flows", "f", nil, "recordings made with npadvisor record; repeat to merge several (required)")
 	cmd.Flags().StringVarP(&outDir, "output-dir", "o", "", "write one <namespace>.yaml per namespace into this directory instead of stdout")
 	cmd.Flags().StringSliceVarP(&opts.Namespaces, "namespace", "n", nil, "only generate policies for these namespaces (repeatable)")
 	cmd.Flags().StringSliceVar(&opts.ExcludeNamespaces, "exclude-namespace", opts.ExcludeNamespaces, "never generate policies for these namespaces unless named with --namespace")
