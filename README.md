@@ -140,3 +140,7 @@ The simulator implements the NetworkPolicy semantics: pod isolation per directio
 - Generated policies only know about traffic that was observed. **Record long enough** to see cron jobs, batch work and failover paths before enforcing them.
 - A namespace-wide `default-deny` also affects pods that produced no traffic during the recording.
 - How pod IPs inside `ipBlock` are handled depends on the CNI. The simulator flags this case.
+
+## License
+
+[Apache License 2.0](LICENSE)
