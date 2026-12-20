@@ -1,0 +1,19 @@
+# A policy someone wrote by hand: lock the cart down to the frontend only.
+# It forgets that checkout also calls the cart and that Prometheus scrapes it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cartservice-allow-frontend
+  namespace: shop
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: cartservice
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: frontend
+      ports:
+        - port: grpc

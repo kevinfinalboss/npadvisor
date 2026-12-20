@@ -1,0 +1,1896 @@
+{
+  "version": "v1alpha1",
+  "cluster": "kind-demo",
+  "start": "2026-12-18T10:00:00Z",
+  "end": "2026-12-18T22:00:00Z",
+  "flows": [
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.0.20",
+        "namespace": "ingress-nginx",
+        "workload": "ingress-nginx-controller",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "ingress-nginx",
+          "app.kubernetes.io/instance": "ingress-nginx",
+          "app.kubernetes.io/component": "controller",
+          "pod-template-hash": "6b8f4d"
+        },
+        "namespaceLabels": {
+          "app.kubernetes.io/name": "ingress-nginx"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.10",
+        "namespace": "shop",
+        "workload": "frontend",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "frontend",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "http": 8080,
+          "metrics": 9090
+        }
+      },
+      "port": 8080,
+      "protocol": "TCP",
+      "count": 48210,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.10",
+        "namespace": "shop",
+        "workload": "frontend",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "frontend",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "http": 8080,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.11",
+        "namespace": "shop",
+        "workload": "cartservice",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "cartservice",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7070,
+          "metrics": 9090
+        }
+      },
+      "port": 7070,
+      "protocol": "TCP",
+      "count": 12000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.10",
+        "namespace": "shop",
+        "workload": "frontend",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "frontend",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "http": 8080,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.12",
+        "namespace": "shop",
+        "workload": "productcatalog",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "productcatalog",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 3550,
+          "metrics": 9090
+        }
+      },
+      "port": 3550,
+      "protocol": "TCP",
+      "count": 12000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.10",
+        "namespace": "shop",
+        "workload": "frontend",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "frontend",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "http": 8080,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.13",
+        "namespace": "shop",
+        "workload": "currency",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "currency",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7000,
+          "metrics": 9090
+        }
+      },
+      "port": 7000,
+      "protocol": "TCP",
+      "count": 12000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.10",
+        "namespace": "shop",
+        "workload": "frontend",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "frontend",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "http": 8080,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.14",
+        "namespace": "shop",
+        "workload": "checkout",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "checkout",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 5050,
+          "metrics": 9090
+        }
+      },
+      "port": 5050,
+      "protocol": "TCP",
+      "count": 12000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.10",
+        "namespace": "shop",
+        "workload": "frontend",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "frontend",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "http": 8080,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.16",
+        "namespace": "shop",
+        "workload": "shipping",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "shipping",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50052,
+          "metrics": 9090
+        }
+      },
+      "port": 50052,
+      "protocol": "TCP",
+      "count": 12000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.10",
+        "namespace": "shop",
+        "workload": "frontend",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "frontend",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "http": 8080,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.18",
+        "namespace": "shop",
+        "workload": "recommendation",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "recommendation",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 8082,
+          "metrics": 9090
+        }
+      },
+      "port": 8082,
+      "protocol": "TCP",
+      "count": 12000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.11",
+        "namespace": "shop",
+        "workload": "cartservice",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "cartservice",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7070,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.19",
+        "namespace": "shop",
+        "workload": "redis-cart",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app": "redis-cart",
+          "controller-revision-hash": "redis-cart-5c7b9",
+          "statefulset.kubernetes.io/pod-name": "redis-cart-0"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "redis": 6379
+        }
+      },
+      "port": 6379,
+      "protocol": "TCP",
+      "count": 30500,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.14",
+        "namespace": "shop",
+        "workload": "checkout",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "checkout",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 5050,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.11",
+        "namespace": "shop",
+        "workload": "cartservice",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "cartservice",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7070,
+          "metrics": 9090
+        }
+      },
+      "port": 7070,
+      "protocol": "TCP",
+      "count": 900,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.14",
+        "namespace": "shop",
+        "workload": "checkout",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "checkout",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 5050,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.12",
+        "namespace": "shop",
+        "workload": "productcatalog",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "productcatalog",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 3550,
+          "metrics": 9090
+        }
+      },
+      "port": 3550,
+      "protocol": "TCP",
+      "count": 900,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.14",
+        "namespace": "shop",
+        "workload": "checkout",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "checkout",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 5050,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.13",
+        "namespace": "shop",
+        "workload": "currency",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "currency",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7000,
+          "metrics": 9090
+        }
+      },
+      "port": 7000,
+      "protocol": "TCP",
+      "count": 900,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.14",
+        "namespace": "shop",
+        "workload": "checkout",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "checkout",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 5050,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.15",
+        "namespace": "shop",
+        "workload": "payment",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "payment",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50051,
+          "metrics": 9090
+        }
+      },
+      "port": 50051,
+      "protocol": "TCP",
+      "count": 900,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.14",
+        "namespace": "shop",
+        "workload": "checkout",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "checkout",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 5050,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.16",
+        "namespace": "shop",
+        "workload": "shipping",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "shipping",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50052,
+          "metrics": 9090
+        }
+      },
+      "port": 50052,
+      "protocol": "TCP",
+      "count": 900,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.14",
+        "namespace": "shop",
+        "workload": "checkout",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "checkout",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 5050,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.17",
+        "namespace": "shop",
+        "workload": "email",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "email",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 8081,
+          "metrics": 9090
+        }
+      },
+      "port": 8081,
+      "protocol": "TCP",
+      "count": 900,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.18",
+        "namespace": "shop",
+        "workload": "recommendation",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "recommendation",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 8082,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.12",
+        "namespace": "shop",
+        "workload": "productcatalog",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "productcatalog",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 3550,
+          "metrics": 9090
+        }
+      },
+      "port": 3550,
+      "protocol": "TCP",
+      "count": 8000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.15",
+        "namespace": "shop",
+        "workload": "payment",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "payment",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50051,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "External",
+        "ip": "203.0.113.10"
+      },
+      "port": 443,
+      "protocol": "TCP",
+      "count": 880,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.15",
+        "namespace": "shop",
+        "workload": "payment",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "payment",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50051,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "External",
+        "ip": "203.0.113.11"
+      },
+      "port": 443,
+      "protocol": "TCP",
+      "count": 410,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.17",
+        "namespace": "shop",
+        "workload": "email",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "email",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 8081,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "External",
+        "ip": "198.51.100.25"
+      },
+      "port": 587,
+      "protocol": "TCP",
+      "count": 850,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "External",
+        "ip": "192.0.2.50"
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.20",
+        "namespace": "ingress-nginx",
+        "workload": "ingress-nginx-controller",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "ingress-nginx",
+          "app.kubernetes.io/instance": "ingress-nginx",
+          "app.kubernetes.io/component": "controller",
+          "pod-template-hash": "6b8f4d"
+        },
+        "namespaceLabels": {
+          "app.kubernetes.io/name": "ingress-nginx"
+        }
+      },
+      "port": 443,
+      "protocol": "TCP",
+      "count": 50000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.10",
+        "namespace": "shop",
+        "workload": "frontend",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "frontend",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "http": 8080,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.10",
+        "namespace": "shop",
+        "workload": "frontend",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "frontend",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "http": 8080,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.11",
+        "namespace": "shop",
+        "workload": "cartservice",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "cartservice",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7070,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.11",
+        "namespace": "shop",
+        "workload": "cartservice",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "cartservice",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7070,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.12",
+        "namespace": "shop",
+        "workload": "productcatalog",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "productcatalog",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 3550,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.12",
+        "namespace": "shop",
+        "workload": "productcatalog",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "productcatalog",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 3550,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.13",
+        "namespace": "shop",
+        "workload": "currency",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "currency",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7000,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.13",
+        "namespace": "shop",
+        "workload": "currency",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "currency",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7000,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.14",
+        "namespace": "shop",
+        "workload": "checkout",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "checkout",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 5050,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.14",
+        "namespace": "shop",
+        "workload": "checkout",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "checkout",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 5050,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.15",
+        "namespace": "shop",
+        "workload": "payment",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "payment",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50051,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.15",
+        "namespace": "shop",
+        "workload": "payment",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "payment",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50051,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.16",
+        "namespace": "shop",
+        "workload": "shipping",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "shipping",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50052,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.16",
+        "namespace": "shop",
+        "workload": "shipping",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "shipping",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50052,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.17",
+        "namespace": "shop",
+        "workload": "email",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "email",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 8081,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.2.17",
+        "namespace": "shop",
+        "workload": "email",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "email",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 8081,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.18",
+        "namespace": "shop",
+        "workload": "recommendation",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "recommendation",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 8082,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.1.18",
+        "namespace": "shop",
+        "workload": "recommendation",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "recommendation",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 8082,
+          "metrics": 9090
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.0.20",
+        "namespace": "ingress-nginx",
+        "workload": "ingress-nginx-controller",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "ingress-nginx",
+          "app.kubernetes.io/instance": "ingress-nginx",
+          "app.kubernetes.io/component": "controller",
+          "pod-template-hash": "6b8f4d"
+        },
+        "namespaceLabels": {
+          "app.kubernetes.io/name": "ingress-nginx"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.0.20",
+        "namespace": "ingress-nginx",
+        "workload": "ingress-nginx-controller",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "ingress-nginx",
+          "app.kubernetes.io/instance": "ingress-nginx",
+          "app.kubernetes.io/component": "controller",
+          "pod-template-hash": "6b8f4d"
+        },
+        "namespaceLabels": {
+          "app.kubernetes.io/name": "ingress-nginx"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "UDP",
+      "count": 5000,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.0.2",
+        "namespace": "kube-system",
+        "workload": "coredns",
+        "workloadKind": "Deployment",
+        "labels": {
+          "k8s-app": "kube-dns",
+          "pod-template-hash": "5d78c9869d"
+        }
+      },
+      "port": 53,
+      "protocol": "TCP",
+      "count": 40,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.10",
+        "namespace": "shop",
+        "workload": "frontend",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "frontend",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "http": 8080,
+          "metrics": 9090
+        }
+      },
+      "port": 9090,
+      "protocol": "TCP",
+      "count": 2880,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.11",
+        "namespace": "shop",
+        "workload": "cartservice",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "cartservice",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7070,
+          "metrics": 9090
+        }
+      },
+      "port": 9090,
+      "protocol": "TCP",
+      "count": 2880,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.12",
+        "namespace": "shop",
+        "workload": "productcatalog",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "productcatalog",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 3550,
+          "metrics": 9090
+        }
+      },
+      "port": 9090,
+      "protocol": "TCP",
+      "count": 2880,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.13",
+        "namespace": "shop",
+        "workload": "currency",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "currency",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 7000,
+          "metrics": 9090
+        }
+      },
+      "port": 9090,
+      "protocol": "TCP",
+      "count": 2880,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.14",
+        "namespace": "shop",
+        "workload": "checkout",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "checkout",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 5050,
+          "metrics": 9090
+        }
+      },
+      "port": 9090,
+      "protocol": "TCP",
+      "count": 2880,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.15",
+        "namespace": "shop",
+        "workload": "payment",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "payment",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50051,
+          "metrics": 9090
+        }
+      },
+      "port": 9090,
+      "protocol": "TCP",
+      "count": 2880,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.16",
+        "namespace": "shop",
+        "workload": "shipping",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "shipping",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 50052,
+          "metrics": 9090
+        }
+      },
+      "port": 9090,
+      "protocol": "TCP",
+      "count": 2880,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.2.17",
+        "namespace": "shop",
+        "workload": "email",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "email",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 8081,
+          "metrics": 9090
+        }
+      },
+      "port": 9090,
+      "protocol": "TCP",
+      "count": 2880,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    },
+    {
+      "src": {
+        "kind": "Pod",
+        "ip": "10.244.3.30",
+        "namespace": "monitoring",
+        "workload": "prometheus",
+        "workloadKind": "StatefulSet",
+        "labels": {
+          "app.kubernetes.io/name": "prometheus",
+          "statefulset.kubernetes.io/pod-name": "prometheus-0"
+        },
+        "namespaceLabels": {
+          "team": "platform"
+        }
+      },
+      "dst": {
+        "kind": "Pod",
+        "ip": "10.244.1.18",
+        "namespace": "shop",
+        "workload": "recommendation",
+        "workloadKind": "Deployment",
+        "labels": {
+          "app.kubernetes.io/name": "recommendation",
+          "pod-template-hash": "7d9f8c6b5"
+        },
+        "namespaceLabels": {
+          "team": "shop"
+        },
+        "namedPorts": {
+          "grpc": 8082,
+          "metrics": 9090
+        }
+      },
+      "port": 9090,
+      "protocol": "TCP",
+      "count": 2880,
+      "firstSeen": "2026-12-18T10:00:00Z",
+      "lastSeen": "2026-12-18T22:00:00Z"
+    }
+  ]
+}

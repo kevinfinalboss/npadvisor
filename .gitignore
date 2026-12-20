@@ -1,0 +1,5 @@
+/bin/
+/dist/
+/policies/
+*.test
+coverage.out

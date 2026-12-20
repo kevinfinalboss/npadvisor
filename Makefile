@@ -1,0 +1,23 @@
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+LDFLAGS := -s -w -X github.com/kevinfinalboss/npadvisor/internal/cli.version=$(VERSION)
+
+.PHONY: build test lint example clean
+
+build:
+	go build -ldflags "$(LDFLAGS)" -o bin/npadvisor ./cmd/npadvisor
+
+test:
+	go test -race -cover ./...
+
+lint:
+	gofmt -l . | (! grep .)
+	go vet ./...
+
+# Runs the offline demo against the bundled example recording.
+example: build
+	./bin/npadvisor simulate -f examples/boutique/flows.json -p examples/boutique/existing-policy.yaml || true
+	./bin/npadvisor generate -f examples/boutique/flows.json -o policies/
+	./bin/npadvisor simulate -f examples/boutique/flows.json -p policies/
+
+clean:
+	rm -rf bin dist policies
