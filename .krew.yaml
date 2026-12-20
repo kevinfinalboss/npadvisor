@@ -23,25 +23,25 @@ spec:
   platforms:
     - selector:
         matchLabels: {os: linux, arch: amd64}
-      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_linux_amd64.tar.gz" .TagName }}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_linux_amd64.tar.gz" .TagName | indent 6 }}
       bin: npadvisor
     - selector:
         matchLabels: {os: linux, arch: arm64}
-      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_linux_arm64.tar.gz" .TagName }}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_linux_arm64.tar.gz" .TagName | indent 6 }}
       bin: npadvisor
     - selector:
         matchLabels: {os: darwin, arch: amd64}
-      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_darwin_amd64.tar.gz" .TagName }}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_darwin_amd64.tar.gz" .TagName | indent 6 }}
       bin: npadvisor
     - selector:
         matchLabels: {os: darwin, arch: arm64}
-      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_darwin_arm64.tar.gz" .TagName }}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_darwin_arm64.tar.gz" .TagName | indent 6 }}
       bin: npadvisor
     - selector:
         matchLabels: {os: windows, arch: amd64}
-      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_windows_amd64.zip" .TagName }}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_windows_amd64.zip" .TagName | indent 6 }}
       bin: npadvisor.exe
     - selector:
         matchLabels: {os: windows, arch: arm64}
-      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_windows_arm64.zip" .TagName }}
+      {{addURIAndSha "https://github.com/kevinfinalboss/npadvisor/releases/download/{{ .TagName }}/npadvisor_windows_arm64.zip" .TagName | indent 6 }}
       bin: npadvisor.exe
