@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"slices"
 	"sort"
 	"strings"
 
@@ -200,6 +201,10 @@ func ConvertHubble(hf *flowpb.Flow, includeDropped bool) (flow.Flow, SkipReason)
 		return flow.Flow{}, SkipReserved // node <-> world, not ours to police
 	}
 
+	if dst.IsWorld() {
+		dst.Names = dnsNames(hf.GetDestinationNames())
+	}
+
 	ts := hf.GetTime().AsTime()
 	return flow.Flow{
 		Src:       src,
@@ -210,6 +215,18 @@ func ConvertHubble(hf *flowpb.Flow, includeDropped bool) (flow.Flow, SkipReason)
 		FirstSeen: ts,
 		LastSeen:  ts,
 	}, SkipNone
+}
+
+// dnsNames normalizes the names Cilium resolved an address from.
+func dnsNames(names []string) []string {
+	var out []string
+	for _, n := range names {
+		if n = strings.TrimSuffix(strings.ToLower(n), "."); n != "" {
+			out = append(out, n)
+		}
+	}
+	slices.Sort(out)
+	return slices.Compact(out)
 }
 
 // isReply uses Hubble's connection tracking when it knows, and otherwise
