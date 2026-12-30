@@ -1,0 +1,21 @@
+name: Feature request
+description: A new capability or a better workflow
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What you'd like npadvisor to do. Example commands or output help.
+  - type: input
+    id: cluster
+    attributes:
+      label: Cluster
+      description: CNI and anything else about your setup that matters here.
