@@ -23,7 +23,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/):
 | `chore` | anything else that doesn't touch shipped code |
 
 Scopes are the command or package touched: `record`, `generate`,
-`simulate`, `diff`, `cilium`, `agent`, `kube`, `action`, `e2e`, `release`.
+`simulate`, `diff`, `cilium`, `agent`, `kube`, `ui`, `action`, `e2e`, `release`.
 
 A breaking change adds `!` after the type/scope (`feat(record)!: ...`) and a
 `BREAKING CHANGE:` footer explaining the migration.

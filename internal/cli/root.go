@@ -52,7 +52,7 @@ func newRoot() *cobra.Command {
 	if strings.HasPrefix(filepath.Base(os.Args[0]), "kubectl-") {
 		root.Annotations = map[string]string{cobra.CommandDisplayNameAnnotation: "kubectl npadvisor"}
 	}
-	root.AddCommand(newRecordCmd(), newGenerateCmd(), newSimulateCmd(), newDiffCmd(), newAgentCmd())
+	root.AddCommand(newRecordCmd(), newGenerateCmd(), newSimulateCmd(), newDiffCmd(), newUICmd(), newAgentCmd())
 	if root.Annotations != nil {
 		for _, c := range root.Commands() {
 			c.Example = strings.ReplaceAll(c.Example, "  npadvisor ", "  kubectl npadvisor ")
