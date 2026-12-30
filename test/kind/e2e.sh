@@ -63,9 +63,30 @@ chain_healthy() { # $1: window in seconds
 sleep 10
 chain_healthy 10 || fail "demo app unhealthy before the test"
 
+# npadvisor runs with the documented permissions only, not as cluster-admin.
+limited_kubeconfig() { # $1: service account, $2...: cluster roles; prints the kubeconfig's path
+  local sa=$1 role cfg="$WORK/$1.kubeconfig"
+  shift
+  $K -n default create serviceaccount "$sa" --dry-run=client -o yaml | $K apply -f - >/dev/null
+  for role in "$@"; do
+    $K create clusterrolebinding "$sa-$role" --clusterrole="$role" --serviceaccount="default:$sa" \
+      --dry-run=client -o yaml | $K apply -f - >/dev/null
+  done
+  (umask 077 && $K config view --minify --flatten >"$cfg")
+  kubectl --kubeconfig "$cfg" config set-credentials limited --token="$($K -n default create token "$sa")" >/dev/null
+  kubectl --kubeconfig "$cfg" config set-context "$CTX" --user=limited >/dev/null
+  echo "$cfg"
+}
+$K apply -f "$ROOT/examples/rbac/npadvisor.yaml" >/dev/null
+RECORDER=$(limited_kubeconfig recorder npadvisor-record npadvisor-conntrack)
+AUDITOR=$(limited_kubeconfig auditor npadvisor-live)
+[ "$(kubectl --kubeconfig "$RECORDER" auth can-i get secrets -A 2>/dev/null)" = no ] || fail "the test's kubeconfig isn't limited"
+
 log "record ($RECORD, conntrack)"
-"$BIN" record --context "$CTX" --source conntrack --agent-image npadvisor:e2e \
-  --duration "$RECORD" -o "$WORK/flows.json"
+"$BIN" record --kubeconfig "$RECORDER" --source conntrack --agent-image npadvisor:e2e \
+  --duration "$RECORD" -o "$WORK/flows.json" 2>&1 | tee "$WORK/record.log"
+grep -q '^warning:' "$WORK/record.log" && fail "record warned: is examples/rbac/npadvisor.yaml missing a permission?"
+pass "recorded with the permissions in examples/rbac/npadvisor.yaml"
 for _ in $(seq 60); do
   $K get ns -l app.kubernetes.io/managed-by=npadvisor -o name | grep -q . || break
   sleep 2
@@ -123,7 +144,7 @@ fi
 pass "observed traffic still flows (client -> web -> api -> redis)"
 
 log "diff against the cluster"
-"$BIN" diff --context "$CTX" -f "$WORK/flows.json" --live -n demo --fail-on high \
+"$BIN" diff --kubeconfig "$AUDITOR" -f "$WORK/flows.json" --live -n demo --fail-on high \
   || fail "diff reports high findings on the generated policies"
 pass "diff --live: no high findings"
 

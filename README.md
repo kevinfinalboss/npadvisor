@@ -124,7 +124,21 @@ jobs:
           fail-on: high # or medium, low, none
 ```
 
-It reads a recording, so commit one or download it in an earlier step. A recording is a map of your workloads, with their labels and addresses, and the comment names the ones in the findings: think twice before using this in a public repository. Pull requests from forks get a read-only token, so there the report only goes to the job summary. See [`action.yml`](action.yml) for every input.
+**The recording is sensitive**: it maps your workloads, with their labels and addresses, and the comment names the ones in the findings. Don't use this in a public repository. If too many people can read the repository with the policies, keep the recording in another one and fetch it with a read-only deploy key:
+
+```yaml
+      - uses: actions/checkout@v7
+        with:
+          repository: your-org/network-recordings
+          ssh-key: ${{ secrets.RECORDINGS_DEPLOY_KEY }}
+          path: recordings
+      - uses: kevinfinalboss/npadvisor@v0.2.0
+        with:
+          flows: recordings/production.json
+          policies: k8s/netpol/
+```
+
+Pull requests from forks get a read-only token, so there the report only goes to the job summary. See [`action.yml`](action.yml) for every input.
 
 ## `simulate`: what would break?
 
@@ -170,7 +184,7 @@ Two sources; `--source auto` (the default) uses Hubble when it finds Hubble Rela
 - **What is skipped, and why.** Node-to-pod traffic (kubelet probes) is ignored because CNIs always allow it, and so are Cilium's health traffic and node-to-node traffic. With Hubble, flows the current policies already drop are left out unless `--include-dropped`. A summary at the end says how much was skipped.
 - **Stopping early.** Ctrl-C saves what was recorded so far.
 
-**Permissions.** Both sources read pods, ReplicaSets, Jobs and namespaces to resolve workloads, and list Deployments, StatefulSets, DaemonSets and CronJobs to know which ones had no traffic (without that permission, `record` warns and goes on). `hubble` also needs `services` get and `pods/portforward` in the relay's namespace (unless `--hubble-addr`). `conntrack` additionally creates and deletes a namespace and a DaemonSet, follows the agents' logs (`pods/log`), and watches pods, services and nodes cluster-wide. Admission policies (Kyverno, Gatekeeper, PSA exemptions) must allow a `hostNetwork` pod with `NET_ADMIN` in `npadvisor-*` namespaces; with `--agent-image` you can point at a mirror if nodes can't pull from `ghcr.io`.
+**Permissions.** Both sources read pods, ReplicaSets, Jobs and namespaces to resolve workloads, and list Deployments, StatefulSets, DaemonSets and CronJobs to know which ones had no traffic (without that permission, `record` warns and goes on). `hubble` also needs `services` get and `pods/portforward` in the relay's namespace (unless `--hubble-addr`). `conntrack` additionally creates and deletes a namespace and a DaemonSet, follows the agents' logs (`pods/log`), and watches pods, services and nodes cluster-wide. Admission policies (Kyverno, Gatekeeper, PSA exemptions) must allow a `hostNetwork` pod with `NET_ADMIN` in `npadvisor-*` namespaces; with `--agent-image` you can point at a mirror if nodes can't pull from `ghcr.io`. [`examples/rbac/npadvisor.yaml`](examples/rbac/npadvisor.yaml) has these permissions, and the ones for `--live`, as roles ready to bind.
 
 ## Cilium
 

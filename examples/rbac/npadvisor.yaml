@@ -1,0 +1,89 @@
+# The permissions npadvisor needs, for running it with something narrower
+# than cluster-admin. Bind only the roles for what you use:
+#
+#   record from Hubble      npadvisor-record, npadvisor-hubble
+#   record from conntrack   npadvisor-record, npadvisor-conntrack
+#   diff/simulate --live    npadvisor-live
+#
+#   kubectl create clusterrolebinding npadvisor-record \
+#     --clusterrole=npadvisor-record --user=jane
+#
+# generate, and diff and simulate on files, don't talk to the cluster.
+#
+# Resolves pods to workloads, and lists what is deployed.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: npadvisor-record
+rules:
+  - apiGroups: [""]
+    resources: [pods, namespaces]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [services] # --source auto looks for Hubble Relay
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [replicasets]
+    verbs: [get]
+  - apiGroups: [batch]
+    resources: [jobs]
+    verbs: [get]
+  - apiGroups: [apps]
+    resources: [deployments, statefulsets, daemonsets]
+    verbs: [list]
+  - apiGroups: [batch]
+    resources: [cronjobs]
+    verbs: [list]
+---
+# Port-forward to Hubble Relay. Only needed in the relay's namespace, so this
+# is a Role; it isn't needed at all with --hubble-addr.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: npadvisor-hubble
+  namespace: kube-system
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [list]
+  - apiGroups: [""]
+    resources: [pods/portforward]
+    verbs: [create]
+---
+# Runs the temporary agents. This is a powerful role: the agents' namespace
+# has a random name, so RBAC can't limit it to that namespace, and whoever
+# holds it can delete any namespace and run DaemonSets with host access.
+# Grant it for the recording and remove it afterwards.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: npadvisor-conntrack
+rules:
+  - apiGroups: [""]
+    resources: [pods, services, nodes]
+    verbs: [list, watch]
+  - apiGroups: [""]
+    resources: [pods/log]
+    verbs: [get]
+  - apiGroups: [""]
+    resources: [namespaces]
+    verbs: [create, delete]
+  - apiGroups: [apps]
+    resources: [daemonsets]
+    verbs: [create, get]
+---
+# Reads the policies in the cluster.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: npadvisor-live
+rules:
+  - apiGroups: [networking.k8s.io]
+    resources: [networkpolicies]
+    verbs: [list]
+  - apiGroups: [cilium.io]
+    resources: [ciliumnetworkpolicies, ciliumclusterwidenetworkpolicies]
+    verbs: [list]
+  - apiGroups: [policy.networking.k8s.io]
+    resources: [clusternetworkpolicies, adminnetworkpolicies, baselineadminnetworkpolicies]
+    verbs: [list]
