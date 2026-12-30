@@ -179,9 +179,14 @@ Press Ctrl-C to stop early; what was recorded so far is saved.`,
 				enrichCtx, stop := context.WithTimeout(context.Background(), 2*time.Minute)
 				en := record.NewEnricher(kc.Clientset)
 				rec.Flows = en.Enrich(enrichCtx, rec.Flows)
+				inventory, err := record.Inventory(enrichCtx, kc.Clientset, namespaces, start)
 				stop()
+				rec.Workloads = inventory
 				for _, w := range en.Warnings {
 					fmt.Fprintln(errOut, "warning:", w)
+				}
+				if err != nil {
+					fmt.Fprintf(errOut, "warning: can't tell which workloads had no traffic: %v\n", err)
 				}
 			}
 			if err := flow.Save(output, rec); err != nil {
@@ -205,7 +210,7 @@ Press Ctrl-C to stop early; what was recorded so far is saved.`,
 	cmd.Flags().StringVar(&hubbleNS, "hubble-namespace", "kube-system", "namespace of the Hubble Relay service")
 	cmd.Flags().StringVar(&hubbleSvc, "hubble-service", "hubble-relay", "name of the Hubble Relay service")
 	cmd.Flags().BoolVar(&includeDropped, "include-dropped", false, "also record flows that current policies drop")
-	cmd.Flags().BoolVar(&noEnrich, "no-enrich", false, "don't look pods up in the API for full labels and named ports")
+	cmd.Flags().BoolVar(&noEnrich, "no-enrich", false, "don't read the API for full labels, named ports and the list of workloads")
 	return cmd
 }
 

@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"sort"
 
+	"github.com/kevinfinalboss/npadvisor/pkg/coverage"
 	"github.com/kevinfinalboss/npadvisor/pkg/flow"
 	"github.com/kevinfinalboss/npadvisor/pkg/generate"
 	"github.com/kevinfinalboss/npadvisor/pkg/policy"
@@ -41,6 +42,15 @@ func newGenerateCmd() *cobra.Command {
 			for _, w := range res.Warnings {
 				fmt.Fprintln(os.Stderr, "warning:", w)
 			}
+			// Only namespaces that got policies are at risk.
+			covered := map[string]bool{}
+			for _, p := range res.Policies.Kubernetes {
+				covered[p.Namespace] = true
+			}
+			cov := coverage.Analyze(rec.Flows, rec.Workloads, func(ns string) bool { return covered[ns] })
+			for _, w := range cov.Warnings() {
+				fmt.Fprintln(os.Stderr, "warning:", w)
+			}
 			if outDir == "" {
 				b, err := policy.Marshal(res.Policies)
 				if err != nil {
@@ -59,6 +69,7 @@ func newGenerateCmd() *cobra.Command {
 	cmd.Flags().BoolVar(&opts.DefaultDeny, "default-deny", opts.DefaultDeny, "add a default-deny-all policy per namespace")
 	cmd.Flags().IntVar(&opts.ExternalPrefixLen, "external-prefix", opts.ExternalPrefixLen, "group external IPv4 destinations into ipBlocks of this prefix length")
 	cmd.Flags().IntVar(&opts.CollapseExternal, "collapse-external", opts.CollapseExternal, "collapse a workload's public peers into one internet ipBlock when there are more than this many (0 disables)")
+	cmd.Flags().BoolVar(&opts.FQDN, "fqdn", opts.FQDN, "with Cilium semantics, allow egress by DNS name (toFQDNs) where the recording has it, instead of by IP")
 	cmd.Flags().StringVar(&cni, "cni", "auto", cniFlagHelp)
 	cmd.Flags().IntVar(&opts.ExternalPrefixLen6, "external-prefix6", opts.ExternalPrefixLen6, "same as --external-prefix for IPv6")
 	_ = cmd.MarkFlagRequired("flows")

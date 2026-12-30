@@ -181,3 +181,44 @@ func TestParseSeverity(t *testing.T) {
 		t.Error("critical should not parse")
 	}
 }
+
+func TestAdminTierBlocksAreNotFixable(t *testing.T) {
+	set, err := policy.Parse([]byte(`
+apiVersion: policy.networking.k8s.io/v1alpha2
+kind: ClusterNetworkPolicy
+metadata: {name: deny}
+spec:
+  tier: Admin
+  priority: 1
+  subject: {namespaces: {}}
+  ingress: [{action: Deny, from: [{namespaces: {}}]}]`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rep, err := Run([]flow.Flow{tcp(pod("shop", "api"), pod("shop", "web"), 80)}, set, DefaultOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(findings(rep, BlockedTraffic)) != 1 || rep.Fixes.Len() != 0 {
+		t.Errorf("want one blocked flow and no useless fix, got %+v and %d fixes", rep.Findings, rep.Fixes.Len())
+	}
+}
+
+func TestCoverageFindings(t *testing.T) {
+	opts := DefaultOptions()
+	opts.Workloads = []flow.Workload{
+		{Namespace: "shop", Name: "weekly", Kind: "CronJob", Schedule: "0 3 * * 0"},
+		{Namespace: "shop", Name: "idle", Kind: "Deployment"},
+	}
+	f := tcp(pod("shop", "api"), pod("shop", "web"), 80)
+	f.Count = 1
+	rep, err := Run([]flow.Flow{f}, &policy.Set{}, opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for kind, sev := range map[Kind]Severity{MissedCronJob: Low, SilentWorkload: Info, RareTraffic: Info} {
+		if got := findings(rep, kind); len(got) != 1 || got[0].Severity != sev {
+			t.Errorf("%s = %+v, want one at %s", kind, got, sev)
+		}
+	}
+}

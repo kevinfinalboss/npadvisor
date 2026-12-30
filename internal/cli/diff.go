@@ -38,6 +38,9 @@ traffic that was recorded, and reports:
                                 (any peer, every pod, the internet, all ports)
   low     unprotected-workload  workloads no policy isolates on egress
   low     unused-rule           rules no observed flow used
+  low     missed-cronjob        CronJobs that didn't run during the recording
+  info    silent-workload       workloads without any recorded traffic
+  info    rare-traffic          flows seen only once or twice
 
 For blocked traffic it also writes additive fix policies (--fix-output). Each
 fix only declares the direction it repairs, so applying it never isolates
@@ -69,6 +72,7 @@ enough to cover cron jobs, failover paths and batch windows.`,
 			if err != nil {
 				return err
 			}
+			opts.Workloads = rec.Workloads
 			rep, err := diff.Run(rec.Flows, pols, opts)
 			if err != nil {
 				return err
