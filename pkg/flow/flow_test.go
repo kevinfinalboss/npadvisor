@@ -2,6 +2,7 @@ package flow
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 )
@@ -41,5 +42,33 @@ func TestLoadRejectsUnknownVersion(t *testing.T) {
 	}
 	if _, err := Load(p); err == nil {
 		t.Fatal("expected version error")
+	}
+}
+
+func TestLoadAllMergesNamesAndWorkloads(t *testing.T) {
+	dir := t.TempDir()
+	save := func(file, name string, ran bool) string {
+		p := filepath.Join(dir, file)
+		err := Save(p, &Recording{
+			Flows: []Flow{{
+				Src: Endpoint{Kind: KindPod, Namespace: "shop", Workload: "pay"},
+				Dst: Endpoint{Kind: KindExternal, IP: "203.0.113.10", Names: []string{name}}, Port: 443, Protocol: "TCP",
+			}},
+			Workloads: []Workload{{Namespace: "shop", Name: "weekly", Kind: "CronJob", Ran: ran}},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	r, err := LoadAll(save("a.json", "b.example.com", true), save("b.json", "a.example.com", false))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(r.Flows) != 1 || !slices.Equal(r.Flows[0].Dst.Names, []string{"a.example.com", "b.example.com"}) {
+		t.Errorf("flows = %+v", r.Flows)
+	}
+	if len(r.Workloads) != 1 || !r.Workloads[0].Ran {
+		t.Errorf("workloads = %+v, want weekly to have run", r.Workloads)
 	}
 }

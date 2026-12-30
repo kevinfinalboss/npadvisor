@@ -83,14 +83,20 @@ type CiliumEgressRule struct {
 	ToEntities  []string               `json:"toEntities,omitempty"`
 	ToCIDR      []string               `json:"toCIDR,omitempty"`
 	ToCIDRSet   []CIDRRule             `json:"toCIDRSet,omitempty"`
+	ToFQDNs     []FQDNSelector         `json:"toFQDNs,omitempty"`
 	ToPorts     []PortRule             `json:"toPorts,omitempty"`
 
 	// Not evaluated; only detected to warn.
-	ToFQDNs    json.RawMessage `json:"toFQDNs,omitempty"`
 	ToServices json.RawMessage `json:"toServices,omitempty"`
 	ToRequires json.RawMessage `json:"toRequires,omitempty"`
 	ToNodes    json.RawMessage `json:"toNodes,omitempty"`
 	ToGroups   json.RawMessage `json:"toGroups,omitempty"`
+}
+
+// FQDNSelector selects addresses by the DNS name they were resolved from.
+type FQDNSelector struct {
+	MatchName    string `json:"matchName,omitempty"`
+	MatchPattern string `json:"matchPattern,omitempty"`
 }
 
 // CIDRRule is a CIDR with exceptions.
@@ -111,6 +117,29 @@ type PortProtocol struct {
 	Port     string `json:"port,omitempty"`
 	EndPort  int32  `json:"endPort,omitempty"`
 	Protocol string `json:"protocol,omitempty"` // TCP, UDP, SCTP, ANY
+}
+
+// AllDNS is the L7 rule that sends DNS through Cilium's proxy, allowing every
+// query. Cilium only learns the names toFQDNs needs from proxied lookups.
+var AllDNS = json.RawMessage(`{"dns":[{"matchPattern":"*"}]}`)
+
+// restrictsL7 reports whether L7 rules narrow what the ports allow. A DNS
+// rule for every name (see AllDNS) doesn't.
+func restrictsL7(rules json.RawMessage) bool {
+	if len(rules) == 0 {
+		return false
+	}
+	var sections map[string]json.RawMessage
+	var dns []FQDNSelector
+	if json.Unmarshal(rules, &sections) != nil || len(sections) != 1 || json.Unmarshal(sections["dns"], &dns) != nil {
+		return true
+	}
+	for _, d := range dns {
+		if d.MatchPattern == "*" {
+			return false
+		}
+	}
+	return true
 }
 
 func decodeCilium(js []byte) (*CiliumPolicy, error) {
@@ -171,15 +200,12 @@ func (p *CiliumPolicy) Unsupported() []string {
 				}
 			}
 			for _, pr := range in.ToPorts {
-				if len(pr.Rules) > 0 {
+				if restrictsL7(pr.Rules) {
 					set["L7 rules (evaluated as L4 only)"] = true
 				}
 			}
 		}
 		for _, eg := range append(append([]CiliumEgressRule{}, r.Egress...), r.EgressDeny...) {
-			if len(eg.ToFQDNs) > 0 {
-				set["toFQDNs"] = true
-			}
 			if len(eg.ToServices) > 0 {
 				set["toServices"] = true
 			}
@@ -198,7 +224,7 @@ func (p *CiliumPolicy) Unsupported() []string {
 				}
 			}
 			for _, pr := range eg.ToPorts {
-				if len(pr.Rules) > 0 {
+				if restrictsL7(pr.Rules) {
 					set["L7 rules (evaluated as L4 only)"] = true
 				}
 			}

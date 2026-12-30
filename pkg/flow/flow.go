@@ -30,6 +30,10 @@ type Endpoint struct {
 	// using Cilium's names: world, host, remote-node, kube-apiserver,
 	// ingress. Empty means an ordinary external address (world).
 	Entities []string `json:"entities,omitempty"`
+	// Names are the DNS names the address was resolved from, when the source
+	// knows them (Hubble does if Cilium's DNS proxy is in use). Lower case,
+	// without the trailing dot. Only set for addresses outside the cluster.
+	Names []string `json:"names,omitempty"`
 
 	// The fields below are only set for KindPod.
 	Namespace       string            `json:"namespace,omitempty"`
@@ -132,7 +136,25 @@ type Recording struct {
 	Start  time.Time `json:"start,omitempty"`
 	End    time.Time `json:"end,omitempty"`
 	Flows  []Flow    `json:"flows"`
+	// Workloads lists what was deployed in the recorded namespaces, so tools
+	// can tell "has no traffic" from "was never seen". Empty when the
+	// recorder couldn't read it.
+	Workloads []Workload `json:"workloads,omitempty"`
 }
+
+// Workload is a deployed workload, whether or not it had traffic.
+type Workload struct {
+	Namespace string `json:"namespace"`
+	Name      string `json:"name"`
+	Kind      string `json:"kind"`
+	// Schedule is set for CronJobs.
+	Schedule string `json:"schedule,omitempty"`
+	// Ran tells whether a CronJob had a job running during the recording.
+	Ran bool `json:"ran,omitempty"`
+}
+
+// Key matches Endpoint.Key for the workload's pods.
+func (w Workload) Key() string { return w.Namespace + "/" + w.Name }
 
 // Load reads a recording from a JSON file.
 func Load(path string) (*Recording, error) {
