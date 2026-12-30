@@ -1,5 +1,6 @@
 // Package policy loads and writes network policy manifests: Kubernetes
-// NetworkPolicies and the supported subset of Cilium policies.
+// NetworkPolicies, the supported subset of Cilium policies, and (read only)
+// the cluster-scoped admin policies.
 package policy
 
 import (
@@ -20,15 +21,19 @@ import (
 type Set struct {
 	Kubernetes []networkingv1.NetworkPolicy
 	Cilium     []CiliumPolicy
+	// Admin holds the cluster-scoped policies of policy.networking.k8s.io.
+	// They are only read, never generated.
+	Admin []AdminPolicy
 }
 
 // Len is the total number of policies.
-func (s *Set) Len() int { return len(s.Kubernetes) + len(s.Cilium) }
+func (s *Set) Len() int { return len(s.Kubernetes) + len(s.Cilium) + len(s.Admin) }
 
 // Add appends another set.
 func (s *Set) Add(o *Set) {
 	s.Kubernetes = append(s.Kubernetes, o.Kubernetes...)
 	s.Cilium = append(s.Cilium, o.Cilium...)
+	s.Admin = append(s.Admin, o.Admin...)
 }
 
 var docSeparator = regexp.MustCompile(`(?m)^---\s*$`)
@@ -122,7 +127,16 @@ func decode(js []byte, out *Set) error {
 			return err
 		}
 		out.Cilium = append(out.Cilium, *cp)
-	case "List", "NetworkPolicyList", "CiliumNetworkPolicyList", "CiliumClusterwideNetworkPolicyList":
+	case "AdminNetworkPolicy", "BaselineAdminNetworkPolicy", "ClusterNetworkPolicy":
+		ap, err := decodeAdmin(js)
+		if err != nil {
+			return err
+		}
+		if ap != nil {
+			out.Admin = append(out.Admin, *ap)
+		}
+	case "List", "NetworkPolicyList", "CiliumNetworkPolicyList", "CiliumClusterwideNetworkPolicyList",
+		"AdminNetworkPolicyList", "BaselineAdminNetworkPolicyList", "ClusterNetworkPolicyList":
 		for _, item := range tm.Items {
 			if err := decode(item, out); err != nil {
 				return err
@@ -133,7 +147,7 @@ func decode(js []byte, out *Set) error {
 }
 
 // Marshal renders the set as a multi-document YAML stream: Kubernetes
-// policies first, then Cilium ones.
+// policies first, then Cilium ones. Admin policies are left out.
 func Marshal(s *Set) ([]byte, error) {
 	var docs [][]byte
 	for i := range s.Kubernetes {

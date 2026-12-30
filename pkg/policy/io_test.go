@@ -70,6 +70,8 @@ specs:
 - endpointSelector: {}
   egress:
   - toFQDNs: [{matchName: example.com}]
+    toPorts: [{ports: [{port: "53"}], rules: {dns: [{matchPattern: "*"}]}}]
+  - toServices: [{k8sService: {serviceName: x}}]
 - endpointSelector: {}
   ingressDeny:
   - fromEntities: [world]
@@ -91,8 +93,8 @@ specs:
 	if !b.Specs[0].HasEgress || !b.Specs[1].HasIngress {
 		t.Error("presence not tracked per spec")
 	}
-	if u := b.Unsupported(); len(u) != 1 || u[0] != "toFQDNs" {
-		t.Errorf("unsupported = %v, want [toFQDNs]", u)
+	if u := b.Unsupported(); len(u) != 1 || u[0] != "toServices" {
+		t.Errorf("unsupported = %v, want [toServices]", u)
 	}
 
 	// Round trip keeps the data the simulator needs.

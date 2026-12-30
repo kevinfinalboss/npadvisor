@@ -115,18 +115,18 @@ func (c *ciliumRule) rules() []RuleUsage {
 	var out []RuleUsage
 	for i := range c.rule.Ingress {
 		r := &c.rule.Ingress[i]
-		out = append(out, c.describe(kind, "ingress", i, r.FromEndpoints, r.FromEntities, r.FromCIDR, r.FromCIDRSet, r.ToPorts,
+		out = append(out, c.describe(kind, "ingress", i, r.FromEndpoints, r.FromEntities, r.FromCIDR, r.FromCIDRSet, nil, r.ToPorts,
 			len(r.FromNodes) > 0 || len(r.FromGroups) > 0))
 	}
 	for i := range c.rule.Egress {
 		r := &c.rule.Egress[i]
-		out = append(out, c.describe(kind, "egress", i, r.ToEndpoints, r.ToEntities, r.ToCIDR, r.ToCIDRSet, r.ToPorts,
-			len(r.ToFQDNs) > 0 || len(r.ToServices) > 0 || len(r.ToNodes) > 0 || len(r.ToGroups) > 0))
+		out = append(out, c.describe(kind, "egress", i, r.ToEndpoints, r.ToEntities, r.ToCIDR, r.ToCIDRSet, r.ToFQDNs, r.ToPorts,
+			len(r.ToServices) > 0 || len(r.ToNodes) > 0 || len(r.ToGroups) > 0))
 	}
 	return out
 }
 
-func (c *ciliumRule) describe(kind, dir string, idx int, eps []metav1.LabelSelector, entities, cidrs []string, cidrSets []policy.CIDRRule, ports []policy.PortRule, other bool) RuleUsage {
+func (c *ciliumRule) describe(kind, dir string, idx int, eps []metav1.LabelSelector, entities, cidrs []string, cidrSets []policy.CIDRRule, fqdns []policy.FQDNSelector, ports []policy.PortRule, other bool) RuleUsage {
 	u := RuleUsage{Policy: c.name(), Kind: kind, Direction: dir, Index: idx}
 	var parts []string
 	for i := range eps {
@@ -172,8 +172,14 @@ func (c *ciliumRule) describe(kind, dir string, idx int, eps []metav1.LabelSelec
 			u.Broad = append(u.Broad, "the whole internet ("+cs.CIDR+")")
 		}
 	}
+	for _, fq := range fqdns {
+		if everyName.MatchString(fq.MatchPattern) {
+			u.Broad = append(u.Broad, "any DNS name")
+		}
+		parts = append(parts, fq.MatchName+fq.MatchPattern)
+	}
 	if other {
-		parts = append(parts, "(fqdn/service/node/group selectors)")
+		parts = append(parts, "(service/node/group selectors)")
 	}
 	if len(parts) == 0 {
 		if len(ports) == 0 {

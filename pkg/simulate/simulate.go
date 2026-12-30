@@ -4,7 +4,9 @@
 // Kubernetes NetworkPolicies are evaluated with the upstream semantics.
 // With Options.Cilium, the CNI-specific behaviour of Cilium is applied too,
 // and the supported subset of CiliumNetworkPolicy /
-// CiliumClusterwideNetworkPolicy is evaluated alongside.
+// CiliumClusterwideNetworkPolicy is evaluated alongside. Cluster admin
+// policies (ClusterNetworkPolicy and its predecessors) are evaluated in their
+// tiers, before and after those.
 package simulate
 
 import (
@@ -42,6 +44,9 @@ type Result struct {
 	// AllowedBy lists the policies whose rules let the flow through on
 	// either side. Empty when no policy selects either pod.
 	AllowedBy []string `json:"allowedBy,omitempty"`
+	// Tier is "Admin" or "Baseline" when a cluster admin policy blocked the
+	// flow, and empty when namespaced or Cilium policies did.
+	Tier policy.Tier `json:"tier,omitempty"`
 }
 
 // Blocked reports whether the flow would be dropped.
@@ -139,6 +144,10 @@ func (e *engine) isolation(flows []flow.Flow) []WorkloadIsolation {
 			wi.Ingress = wi.Ingress || c.enforces(false)
 			wi.Egress = wi.Egress || c.enforces(true)
 		}
+		for _, a := range append(append([]*adminPolicy{}, e.admin...), e.baseline...) {
+			wi.Ingress = wi.Ingress || a.closes(ep, false)
+			wi.Egress = wi.Egress || a.closes(ep, true)
+		}
 		out = append(out, wi)
 	}
 	return out
@@ -198,9 +207,15 @@ type engine struct {
 	opts        Options
 	byNamespace map[string][]compiled
 	clusterwide []compiled
+	admin       []*adminPolicy // in evaluation order
+	baseline    []*adminPolicy
 	warnings    map[string]struct{}
 	hits        map[string]int
 	matched     map[string]map[string]bool
+	// unnamed are the policies that select the current flow's destination by
+	// DNS name when the recording has none. Only worth a warning if the flow
+	// ends up blocked.
+	unnamed []string
 }
 
 func newEngine(set *policy.Set, opts Options) (*engine, error) {
@@ -222,6 +237,7 @@ func newEngine(set *policy.Set, opts Options) (*engine, error) {
 		}
 		e.byNamespace[np.Namespace] = append(e.byNamespace[np.Namespace], c)
 	}
+	e.compileAdmin(set.Admin)
 	if len(set.Cilium) > 0 && !opts.Cilium {
 		e.warn("%d Cilium policies ignored: enable Cilium semantics (--cni cilium) to evaluate them", len(set.Cilium))
 	}
@@ -262,33 +278,74 @@ func (e *engine) sortedWarnings() []string {
 }
 
 func (e *engine) evaluate(f flow.Flow) Result {
-	res := Result{Flow: f, Verdict: Allowed}
-	if f.Src.IsPod() {
-		allowed, isolating, allowedBy := e.check(f.Src, f, true)
-		if !allowed {
-			res.Verdict = BlockedByEgress
-			res.Isolating = isolating
-			return res
+	e.unnamed = nil
+	res := e.verdict(f)
+	if res.Blocked() {
+		for _, p := range e.unnamed {
+			e.warn("policy %s selects DNS names, but the recording has none for %s; it may allow that traffic", p, f.Dst)
 		}
-		res.AllowedBy = append(res.AllowedBy, allowedBy...)
-	}
-	if f.Dst.IsPod() {
-		allowed, isolating, allowedBy := e.check(f.Dst, f, false)
-		if !allowed {
-			res.Verdict = BlockedByIngress
-			res.Isolating = isolating
-			res.AllowedBy = nil
-			return res
-		}
-		res.AllowedBy = append(res.AllowedBy, allowedBy...)
 	}
 	return res
 }
 
+func (e *engine) verdict(f flow.Flow) Result {
+	res := Result{Flow: f, Verdict: Allowed}
+	if f.Src.IsPod() {
+		c := e.check(f.Src, f, true)
+		if !c.allowed {
+			res.Verdict = BlockedByEgress
+			res.Isolating, res.Tier = c.isolating, c.tier
+			return res
+		}
+		res.AllowedBy = append(res.AllowedBy, c.allowedBy...)
+	}
+	if f.Dst.IsPod() {
+		c := e.check(f.Dst, f, false)
+		if !c.allowed {
+			res.Verdict = BlockedByIngress
+			res.Isolating, res.Tier = c.isolating, c.tier
+			res.AllowedBy = nil
+			return res
+		}
+		res.AllowedBy = append(res.AllowedBy, c.allowedBy...)
+	}
+	return res
+}
+
+// checked is the outcome for one direction of a flow.
+type checked struct {
+	allowed              bool
+	isolating, allowedBy []string
+	tier                 policy.Tier // set when an admin policy denied it
+}
+
 // check evaluates one direction for the pod `subject`. For egress the peer is
-// the flow's destination, for ingress its source. Deny rules win over allows.
-func (e *engine) check(subject flow.Endpoint, f flow.Flow, egress bool) (allowed bool, isolating, allowedBy []string) {
-	isolated := false
+// the flow's destination, for ingress its source. The admin tier goes first,
+// and the baseline tier only applies to pods no policy isolates.
+func (e *engine) check(subject flow.Endpoint, f flow.Flow, egress bool) checked {
+	switch action, name := e.tierVerdict(e.admin, subject, f, egress); action {
+	case policy.ActionAllow:
+		return checked{allowed: true, allowedBy: []string{name}}
+	case policy.ActionDeny:
+		return checked{isolating: []string{name}, tier: policy.TierAdmin}
+	}
+	c, isolated := e.checkPolicies(subject, f, egress)
+	if isolated || !c.allowed {
+		return c
+	}
+	switch action, name := e.tierVerdict(e.baseline, subject, f, egress); action {
+	case policy.ActionAllow:
+		c.allowedBy = appendUnique(c.allowedBy, name)
+	case policy.ActionDeny:
+		return checked{isolating: []string{name}, tier: policy.TierBaseline}
+	}
+	return c
+}
+
+// checkPolicies evaluates NetworkPolicies and Cilium policies, and reports
+// whether any isolates the subject. Deny rules win over allows.
+func (e *engine) checkPolicies(subject flow.Endpoint, f flow.Flow, egress bool) (c checked, isolated bool) {
+	var isolating, allowedBy []string
 	candidates := append(append([]compiled{}, e.byNamespace[subject.Namespace]...), e.clusterwide...)
 	var denied []string
 	for _, c := range candidates {
@@ -311,12 +368,12 @@ func (e *engine) check(subject flow.Endpoint, f flow.Flow, egress bool) (allowed
 		}
 	}
 	if len(denied) > 0 {
-		return false, denied, nil
+		return checked{isolating: denied}, isolated
 	}
 	if !isolated || len(allowedBy) > 0 {
-		return true, nil, allowedBy
+		return checked{allowed: true, allowedBy: allowedBy}, isolated
 	}
-	return false, isolating, nil
+	return checked{isolating: isolating}, true
 }
 
 func (e *engine) recordHits(policy string, egress bool, idx []int, f flow.Flow) {

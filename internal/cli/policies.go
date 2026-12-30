@@ -29,12 +29,15 @@ func loadPolicies(cmd *cobra.Command, paths []string, live bool, kf *kubeFlags) 
 		}
 		ctx, cancel := context.WithTimeout(cmd.Context(), time.Minute)
 		defer cancel()
-		lp, err := kc.LivePolicies(ctx)
+		lp, warnings, err := kc.LivePolicies(ctx)
 		if err != nil {
 			return nil, err
 		}
-		fmt.Fprintf(cmd.ErrOrStderr(), "read %d NetworkPolicies and %d Cilium policies from context %q\n",
-			len(lp.Kubernetes), len(lp.Cilium), kc.Context)
+		fmt.Fprintf(cmd.ErrOrStderr(), "read %d NetworkPolicies, %d Cilium policies and %d cluster admin policies from context %q\n",
+			len(lp.Kubernetes), len(lp.Cilium), len(lp.Admin), kc.Context)
+		for _, w := range warnings {
+			fmt.Fprintln(cmd.ErrOrStderr(), "warning:", w)
+		}
 		set.Add(lp)
 	}
 	return set, nil

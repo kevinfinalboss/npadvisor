@@ -137,7 +137,8 @@ func (c *ciliumRule) egressMatches(r *policy.CiliumEgressRule, f flow.Flow) bool
 	if !hasL3 {
 		return true
 	}
-	return c.peerMatches(f.Dst, r.ToEndpoints, r.ToEntities, r.ToCIDR, r.ToCIDRSet)
+	return c.peerMatches(f.Dst, r.ToEndpoints, r.ToEntities, r.ToCIDR, r.ToCIDRSet) ||
+		c.e.fqdnMatches(c.name(), r.ToFQDNs, f.Dst)
 }
 
 func (c *ciliumRule) peerMatches(peer flow.Endpoint, eps []metav1.LabelSelector, entities, cidrs []string, cidrSets []policy.CIDRRule) bool {

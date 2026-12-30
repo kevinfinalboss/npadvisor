@@ -2,6 +2,7 @@ package flow
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -68,6 +69,36 @@ func mergeEndpoint(dst *Endpoint, src Endpoint) {
 	if len(dst.NamespaceLabels) == 0 {
 		dst.NamespaceLabels = src.NamespaceLabels
 	}
+	dst.Names = mergeNames(dst.Names, src.Names)
+}
+
+// mergeNames returns the sorted union, without modifying its arguments.
+func mergeNames(a, b []string) []string {
+	if len(b) == 0 {
+		return a
+	}
+	out := append(slices.Clone(a), b...)
+	slices.Sort(out)
+	return slices.Compact(out)
+}
+
+// mergeWorkloads adds the workloads of another recording. A CronJob ran if
+// it did in any of them.
+func mergeWorkloads(a, b []Workload) []Workload {
+	out := slices.Clone(a)
+	index := make(map[string]int, len(out))
+	for i, w := range out {
+		index[w.Kind+"/"+w.Key()] = i
+	}
+	for _, w := range b {
+		if i, ok := index[w.Kind+"/"+w.Key()]; ok {
+			out[i].Ran = out[i].Ran || w.Ran
+			continue
+		}
+		index[w.Kind+"/"+w.Key()] = len(out)
+		out = append(out, w)
+	}
+	return out
 }
 
 // Len is the number of distinct aggregated flows.
@@ -132,6 +163,7 @@ func LoadAll(paths ...string) (*Recording, error) {
 		for _, f := range r.Flows {
 			agg.Add(f)
 		}
+		merged.Workloads = mergeWorkloads(merged.Workloads, r.Workloads)
 		if i == 0 {
 			merged.Cluster, merged.Source = r.Cluster, r.Source
 		} else {
