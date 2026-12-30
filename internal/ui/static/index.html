@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>npadvisor</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>npadvisor</h1>
+    <p id="about"></p>
+    <label>Namespace <select id="namespace"><option value="">All</option></select></label>
+    <label>Find <input id="find" type="search" placeholder="Workload or address"></label>
+    <label class="check"><input id="only-blocked" type="checkbox"> Only blocked</label>
+  </header>
+  <main>
+    <section id="map" aria-label="Traffic map">
+      <svg id="canvas" role="group" aria-label="Workloads and the connections between them"><g id="view"></g></svg>
+      <p id="empty" hidden></p>
+      <ul id="legend">
+        <li><svg viewBox="0 0 46 12"><path class="edge" d="M1 6H45"/></svg>Allowed</li>
+        <li><svg viewBox="0 0 46 12"><path class="edge blocked" d="M1 6H33"/><path class="cut" d="M33 1V11"/></svg>Blocked, cut at the side that blocks it</li>
+        <li><svg viewBox="0 0 46 12"><path class="edge fixed" d="M1 6H45"/></svg>Allowed by your changes</li>
+        <li><svg viewBox="0 0 46 14"><rect class="box open" x="1" y="1" width="44" height="12" rx="3"/></svg>No policy limits who can reach it</li>
+      </ul>
+      <div id="zoom">
+        <button type="button" data-zoom="in" aria-label="Zoom in">+</button>
+        <button type="button" data-zoom="out" aria-label="Zoom out">−</button>
+        <button type="button" data-zoom="fit">Fit</button>
+      </div>
+    </section>
+    <aside>
+      <section id="result" aria-live="polite">
+        <h2 id="headline">Simulating…</h2>
+        <p id="delta"></p>
+      </section>
+      <section id="list">
+        <div class="bar"><h3 id="list-title"></h3><button type="button" id="clear" hidden>Clear selection</button></div>
+        <ul id="connections"></ul>
+        <details id="notes" hidden><summary></summary><ul></ul></details>
+      </section>
+      <section id="editor">
+        <div class="bar">
+          <h3><label for="yaml">Policies</label></h3>
+          <button type="button" id="generate">Generate from traffic</button>
+          <button type="button" id="reset" disabled>Undo all</button>
+          <button type="button" id="download">Download</button>
+        </div>
+        <p id="fixed" hidden></p>
+        <textarea id="yaml" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off" aria-describedby="error"
+          placeholder="Paste or write NetworkPolicies here, or generate them from the traffic."></textarea>
+        <p id="error" role="alert" hidden></p>
+      </section>
+    </aside>
+  </main>
+</body>
+</html>

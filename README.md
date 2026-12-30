@@ -15,6 +15,8 @@ Most clusters run without NetworkPolicies. Usually that isn't because people don
 | `simulate` | Replays the recorded traffic against any set of policies (generated, handwritten, in Git or live in the cluster) and shows exactly what would be dropped, and by which policy. |
 | `diff` | Audits existing policies against reality: blocked traffic, unprotected workloads, rules wider than the traffic they carry, rules nobody uses, and what the recording can't vouch for. It also writes verified fixes. |
 
+`ui` puts all of it on a map in your browser, where you can edit policies and watch what breaks.
+
 npadvisor **never writes your policies to the cluster**. The only thing it ever creates is the temporary recording agent of `record --source conntrack`, in its own namespace, deleted at the end. It produces YAML for you to review and commit, so it fits GitOps (Argo CD, Flux) and code review.
 
 It is **CNI-aware**: it knows that on Cilium an `ipBlock` never matches the ingress proxy, the nodes or the apiserver, and it reads and writes `CiliumNetworkPolicy` where a plain NetworkPolicy can't express the rule ([details](#cilium)).
@@ -169,6 +171,18 @@ npadvisor generate -f monday.json -f batch-night.json  # merge several recording
 - **Safe defaults.** System namespaces (`kube-system`, `kube-public`, `kube-node-lease`) are left alone unless named with `-n`.
 - **Deterministic output**, so re-running produces clean Git diffs.
 
+## `ui`: see it, and try changes
+
+```bash
+npadvisor ui -f flows.json                 # generate a starting point on the page
+npadvisor ui -f flows.json -p k8s/netpol/  # or start from the policies in Git
+npadvisor ui -f flows.json --live          # or from the ones in the cluster
+```
+
+Opens a map with a lane per namespace, callers on the left. Edit the policies next to it and the map follows: a blocked connection is cut at the side that blocks it, and the list names the policy responsible. When you like the result, download the YAML.
+
+It runs on your machine, from the same binary, and needs no internet access. Nothing is written to the cluster or to your files. The page only answers at the address the command prints, which holds a random token.
+
 ## `record`: capture real traffic
 
 ```bash
@@ -232,8 +246,8 @@ This was validated against a live k3s + Cilium 1.20 cluster: every flow Cilium f
 - [x] GitHub Action that reviews policy changes in pull requests
 - [x] Egress by DNS name (`toFQDNs`) on Cilium
 - [x] Cluster admin policies (`ClusterNetworkPolicy`) in the simulator
-- [ ] Helm chart for continuous mode (agent + server)
-- [ ] Web UI: communication graph and interactive simulation
+- [ ] Helm chart for continuous mode (agent + server, with the UI on live data)
+- [x] Local web UI: communication map and interactive simulation
 
 ## Caveats
 

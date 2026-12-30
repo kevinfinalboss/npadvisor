@@ -38,10 +38,33 @@ func (s *Set) Add(o *Set) {
 
 var docSeparator = regexp.MustCompile(`(?m)^---\s*$`)
 
+// File is a file that may hold policies.
+type File struct {
+	Path string
+	Data []byte
+}
+
 // LoadPaths reads policies from files or directories (recursively,
 // *.yaml/*.yml/*.json). Documents of other kinds are skipped.
 func LoadPaths(paths ...string) (*Set, error) {
+	files, err := ReadFiles(paths...)
+	if err != nil {
+		return nil, err
+	}
 	out := &Set{}
+	for _, f := range files {
+		set, err := Parse(f.Data)
+		if err != nil {
+			return nil, fmt.Errorf("%s: %w", f.Path, err)
+		}
+		out.Add(set)
+	}
+	return out, nil
+}
+
+// ReadFiles returns the files LoadPaths would parse.
+func ReadFiles(paths ...string) ([]File, error) {
+	var out []File
 	for _, p := range paths {
 		err := filepath.WalkDir(p, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
@@ -61,11 +84,7 @@ func LoadPaths(paths ...string) (*Set, error) {
 			if err != nil {
 				return err
 			}
-			set, err := Parse(b)
-			if err != nil {
-				return fmt.Errorf("%s: %w", path, err)
-			}
-			out.Add(set)
+			out = append(out, File{Path: path, Data: b})
 			return nil
 		})
 		if err != nil {
@@ -84,19 +103,30 @@ type typeMeta struct {
 // JSON blob, including the items of a List (as `kubectl get -o yaml` gives).
 func Parse(b []byte) (*Set, error) {
 	out := &Set{}
-	for _, doc := range docSeparator.Split(string(b), -1) {
+	docs := docSeparator.Split(string(b), -1)
+	line := 1
+	for _, doc := range docs {
+		start := line
+		line += strings.Count(doc, "\n")
+		// Line numbers in YAML errors count from the start of the document.
+		where := func(err error) error {
+			if start == 1 {
+				return err
+			}
+			return fmt.Errorf("in the document that starts at line %d: %w", start, err)
+		}
 		if strings.TrimSpace(doc) == "" {
 			continue
 		}
 		js, err := yaml.YAMLToJSON([]byte(doc))
 		if err != nil {
-			return nil, err
+			return nil, where(err)
 		}
 		if bytes.Equal(bytes.TrimSpace(js), []byte("null")) {
 			continue
 		}
 		if err := decode(js, out); err != nil {
-			return nil, err
+			return nil, where(err)
 		}
 	}
 	return out, nil

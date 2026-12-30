@@ -1,6 +1,9 @@
 package policy
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestParseMixedDocuments(t *testing.T) {
 	in := `
@@ -51,6 +54,13 @@ metadata: {name: a}
 spec: {podSelctor: {matchLabels: {app: x}}}`))
 	if err == nil {
 		t.Fatal("expected an error for unknown field")
+	}
+}
+
+func TestParseErrorSaysWhichDocument(t *testing.T) {
+	_, err := Parse([]byte("# ok\nkind: Foo\n---\nkind: Bar\n---\nfoo: [\n"))
+	if err == nil || !strings.Contains(err.Error(), "starts at line 5") {
+		t.Errorf("err = %v, want it to point at line 5", err)
 	}
 }
 
