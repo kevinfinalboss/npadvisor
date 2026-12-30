@@ -28,13 +28,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
   krew:
-    # Opens the version-bump PR on kubernetes-sigs/krew-index. Only works once
-    # the plugin is in the index (the first submission is a manual PR).
+    # Opens the version-bump PR on kubernetes-sigs/krew-index.
     needs: binaries
     if: ${{ !contains(github.ref_name, '-') }}   # skip pre-releases
-    # The bot fails until npadvisor is in krew-index
-    # (kubernetes-sigs/krew-index#6893); don't mark the release as failed.
-    continue-on-error: true
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
