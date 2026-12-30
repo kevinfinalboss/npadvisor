@@ -86,10 +86,12 @@ enough to cover cron jobs, failover paths and batch windows.`,
 				if err := enc.Encode(rep); err != nil {
 					return err
 				}
+			case "markdown":
+				markdownDiff(out, rep, min, len(rec.Flows), pols.Len())
 			case "text", "":
 				printDiff(out, rep, min, len(rec.Flows), pols.Len())
 			default:
-				return fmt.Errorf("unknown output format %q (text, json)", output)
+				return fmt.Errorf("unknown output format %q (text, markdown, json)", output)
 			}
 
 			if fixOut != "" && rep.Fixes.Len() > 0 {
@@ -119,7 +121,7 @@ enough to cover cron jobs, failover paths and batch windows.`,
 	cmd.Flags().StringSliceVarP(&policyPaths, "policies", "p", nil, "policy files or directories (repeatable)")
 	cmd.Flags().BoolVar(&live, "live", false, "read the policies currently in the cluster")
 	cmd.Flags().StringVar(&cni, "cni", "auto", cniFlagHelp)
-	cmd.Flags().StringVarP(&output, "output", "o", "text", "output format: text or json")
+	cmd.Flags().StringVarP(&output, "output", "o", "text", "output format: text, markdown (for pull request comments) or json")
 	cmd.Flags().StringVar(&minSev, "min-severity", "low", "hide findings below this severity: info, low, medium, high")
 	cmd.Flags().StringVar(&failOn, "fail-on", "", "exit with code 2 if there are findings at this severity or above")
 	cmd.Flags().StringVar(&fixOut, "fix-output", "", "write additive policies that allow the blocked traffic to this file")

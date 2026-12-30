@@ -21,6 +21,38 @@ jobs:
       - run: make test
       - run: make example
 
+  action:
+    # The GitHub Action, from this checkout, on the bundled example.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - run: make build
+      - id: broken
+        uses: ./
+        continue-on-error: true
+        with:
+          binary: bin/npadvisor
+          flows: examples/boutique/flows.json
+          policies: examples/boutique/existing-policy.yaml
+          comment: "false"
+      - name: The blocked traffic failed the step and is in the report
+        env:
+          OUTCOME: ${{ steps.broken.outcome }}
+          REPORT: ${{ steps.broken.outputs.report }}
+        run: |
+          [ "$OUTCOME" = failure ]
+          grep -q 'observed flows would be blocked' "$REPORT"
+      - uses: ./
+        with:
+          binary: bin/npadvisor
+          flows: examples/boutique/flows.json
+          policies: examples/boutique/existing-policy.yaml
+          fail-on: none
+          comment: "false"
+
   e2e:
     # Records traffic with the conntrack agents on a kind cluster, applies
     # the generated policies and checks enforcement for real.

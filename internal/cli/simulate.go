@@ -35,7 +35,9 @@ With Cilium semantics (--cni cilium, automatic for Hubble recordings), Cilium's
 behaviour is applied as well (ipBlock never matches pods, nodes, the apiserver
 or the ingress proxy) and CiliumNetworkPolicies / CiliumClusterwideNetworkPolicies
 are evaluated: endpoint selectors, entities, CIDR sets, ports, deny rules and
-default-deny semantics. Features that can't be evaluated are reported.`,
+default-deny semantics, and toFQDNs if the recording has DNS names. Cluster
+admin policies (ClusterNetworkPolicy, AdminNetworkPolicy,
+BaselineAdminNetworkPolicy) are evaluated in their tiers. Features that can't be evaluated are reported.`,
 		Example: `  # what breaks if I apply what I'm about to commit?
   npadvisor simulate -f flows.json -p policies/
 
@@ -69,10 +71,12 @@ default-deny semantics. Features that can't be evaluated are reported.`,
 				if err := enc.Encode(rep); err != nil {
 					return err
 				}
+			case "markdown":
+				markdownReport(out, rep, pols.Len())
 			case "table", "":
 				printReport(out, rep, pols.Len(), showAll)
 			default:
-				return fmt.Errorf("unknown output format %q (table, json)", output)
+				return fmt.Errorf("unknown output format %q (table, markdown, json)", output)
 			}
 			if failOnBlock && rep.Blocked > 0 {
 				return &exitError{code: 2}
@@ -81,8 +85,8 @@ default-deny semantics. Features that can't be evaluated are reported.`,
 		},
 	}
 	cmd.Flags().StringSliceVarP(&flowsPaths, "flows", "f", nil, "recordings made with npadvisor record; repeat to merge several (required)")
-	cmd.Flags().StringSliceVarP(&policyPaths, "policies", "p", nil, "policy files or directories (repeatable); NetworkPolicy, CiliumNetworkPolicy and CiliumClusterwideNetworkPolicy")
-	cmd.Flags().StringVarP(&output, "output", "o", "table", "output format: table or json")
+	cmd.Flags().StringSliceVarP(&policyPaths, "policies", "p", nil, "policy files or directories (repeatable); NetworkPolicy, Cilium policies and cluster admin policies")
+	cmd.Flags().StringVarP(&output, "output", "o", "table", "output format: table, markdown (for pull request comments) or json")
 	cmd.Flags().BoolVar(&showAll, "all", false, "list allowed flows too, not only blocked ones")
 	cmd.Flags().BoolVar(&failOnBlock, "fail-on-block", false, "exit with code 2 if any observed flow would be blocked")
 	cmd.Flags().StringVar(&cni, "cni", "auto", cniFlagHelp)
