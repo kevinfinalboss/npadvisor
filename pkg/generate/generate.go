@@ -5,7 +5,8 @@
 // the ingress and egress that was observed for it. With Options.Cilium,
 // traffic to and from Cilium's special identities (the ingress proxy, nodes,
 // the apiserver), which a NetworkPolicy can't express on Cilium, goes into a
-// companion CiliumNetworkPolicy per workload.
+// companion CiliumNetworkPolicy per workload, and so does egress to hosts
+// whose DNS name was recorded.
 package generate
 
 import (
@@ -46,6 +47,9 @@ type Options struct {
 	CollapseExternal int
 	// Cilium emits CiliumNetworkPolicies for Cilium's special identities.
 	Cilium bool
+	// FQDN allows egress to addresses whose DNS name was recorded by that
+	// name (toFQDNs) instead of by IP. Needs Cilium.
+	FQDN bool
 	// Direction limits generation to "ingress" or "egress" rules. Policies
 	// then only declare that policyType, so they never isolate the other
 	// direction. Empty means both.
@@ -62,6 +66,7 @@ func DefaultOptions() Options {
 		ExternalPrefixLen:  32,
 		ExternalPrefixLen6: 128,
 		CollapseExternal:   8,
+		FQDN:               true,
 	}
 }
 
@@ -172,6 +177,10 @@ type workload struct {
 	egress        *peerRules
 	entityIngress entityRules
 	entityEgress  entityRules
+	// named is the egress to addresses with a known DNS name.
+	named []flow.Flow
+	// dns is the egress to pods on a DNS port, by the key it has in egress.
+	dns map[peerKey]flow.Endpoint
 }
 
 // Result is the output of Generate.
@@ -221,6 +230,7 @@ func Generate(flows []flow.Flow, opts Options) (*Result, error) {
 			w = &workload{
 				ep: ep, ingress: newPeerRules(), egress: newPeerRules(),
 				entityIngress: entityRules{}, entityEgress: entityRules{},
+				dns: map[peerKey]flow.Endpoint{},
 			}
 			workloads[k] = w
 		}
@@ -254,6 +264,9 @@ func Generate(flows []flow.Flow, opts Options) (*Result, error) {
 			rules = w.egress
 		}
 		rules.add(k, pp, pk)
+		if egress && peer.IsPod() && isDNSPort(pk.port) {
+			w.dns[k] = peer
+		}
 		if public {
 			rules.public[k] = true
 		}
@@ -269,11 +282,30 @@ func Generate(flows []flow.Flow, opts Options) (*Result, error) {
 	for _, f := range flows {
 		pk := portKey{port: f.Port, proto: f.Protocol}
 		if doEgress && f.Src.IsPod() && include(f.Src.Namespace) {
-			add(get(f.Src), f.Dst, f.Src.Namespace, pk, true, f)
+			w := get(f.Src)
+			if opts.Cilium && opts.FQDN && f.Dst.IsWorld() && len(f.Dst.Names) > 0 {
+				w.named = append(w.named, f)
+			} else {
+				add(w, f.Dst, f.Src.Namespace, pk, true, f)
+			}
 		}
 		if doIngress && f.Dst.IsPod() && include(f.Dst.Namespace) {
 			add(get(f.Dst), f.Src, f.Dst.Namespace, pk, false, f)
 		}
+	}
+
+	// toFQDNs only works for pods whose DNS lookups go through Cilium's
+	// proxy, which takes a rule for the DNS server. Without one to write,
+	// allowing the name would allow nothing: keep the addresses.
+	for _, w := range workloads {
+		if len(w.named) == 0 || len(w.dns) > 0 {
+			continue
+		}
+		warn("%s: egress to named hosts is allowed by IP, because the traffic given has no DNS lookups from it to a DNS pod, which toFQDNs needs", w.ep)
+		for _, f := range w.named {
+			add(w, f.Dst, f.Src.Namespace, portKey{port: f.Port, proto: f.Protocol}, true, f)
+		}
+		w.named = nil
 	}
 
 	keys := make([]string, 0, len(workloads))
@@ -312,11 +344,16 @@ func Generate(flows []flow.Flow, opts Options) (*Result, error) {
 				warn("%s: ingress from %d public addresses collapsed into one internet ipBlock (private ranges excluded); review whether that is intended", w.ep, n)
 			}
 		}
+		// Before workloadPolicy: it takes the DNS rules over.
+		fqdn := fqdnPolicy(w, sel, opts, warn)
 		if np := workloadPolicy(w, sel, opts); np != nil {
 			res.Policies.Kubernetes = append(res.Policies.Kubernetes, *np)
 		}
 		if cnp := entityPolicy(w, sel, opts); cnp != nil {
 			res.Policies.Cilium = append(res.Policies.Cilium, *cnp)
+		}
+		if fqdn != nil {
+			res.Policies.Cilium = append(res.Policies.Cilium, *fqdn)
 		}
 	}
 	return res, nil
@@ -531,15 +568,7 @@ func groupEntities(r entityRules) []entityRule {
 		g, ok := bySig[sig]
 		if !ok {
 			g = &entityRule{}
-			pr := policy.PortRule{}
-			for _, p := range ports {
-				pp := policy.PortProtocol{Protocol: p.proto}
-				if p.port != 0 {
-					pp.Port = fmt.Sprint(p.port)
-				}
-				pr.Ports = append(pr.Ports, pp)
-			}
-			g.ports = []policy.PortRule{pr}
+			g.ports = []policy.PortRule{ciliumPorts(ports)}
 			bySig[sig] = g
 			sigs = append(sigs, sig)
 		}
