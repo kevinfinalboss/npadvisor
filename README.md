@@ -13,7 +13,7 @@ Most clusters run without NetworkPolicies. Usually that isn't because people don
 | `record` | Records the traffic your workloads actually exchange, from Cilium's Hubble (nothing installed) or, on any other CNI, from short-lived conntrack agents it removes when done. |
 | `generate` | Writes a default-deny plus one minimal policy per workload from what was observed. |
 | `simulate` | Replays the recorded traffic against any set of policies (generated, handwritten, in Git or live in the cluster) and shows exactly what would be dropped, and by which policy. |
-| `diff` | Audits existing policies against reality: blocked traffic, unprotected workloads, rules wider than the traffic they carry, rules nobody uses. It also writes verified fixes. |
+| `diff` | Audits existing policies against reality: blocked traffic, unprotected workloads, rules wider than the traffic they carry, rules nobody uses, and what the recording can't vouch for. It also writes verified fixes. |
 
 npadvisor **never writes your policies to the cluster**. The only thing it ever creates is the temporary recording agent of `record --source conntrack`, in its own namespace, deleted at the end. It produces YAML for you to review and commit, so it fits GitOps (Argo CD, Flux) and code review.
 
@@ -80,7 +80,7 @@ $ npadvisor diff -f examples/cilium/flows.json -p examples/cilium/existing-polic
     `egress: [{}]` allows nothing in Cilium: it only switches the endpoint to default deny for egress
     - in a Kubernetes NetworkPolicy `[{}]` means the opposite (allow everything); ...
 ...
-7 flows vs 3 policies: 3 high, 2 medium, 3 low
+7 flows vs 3 policies: 3 high, 2 medium, 4 low
 2 fix policies would allow the blocked traffic (0 flows still blocked with them applied); write them with --fix-output
 warning: policy dashboard/dashboard: ipBlock 10.42.0.0/16 covers 10.42.1.10 (ingress), but on Cilium ipBlock never matches that identity; ...
 ```
@@ -93,8 +93,38 @@ warning: policy dashboard/dashboard: ipBlock 10.42.0.0/16 covers 10.42.1.10 (ing
 | medium | `empty-rule` | Cilium `[{}]` rule, which allows nothing |
 | low | `unprotected-workload` | no policy isolates the workload's egress |
 | low | `unused-rule` | no observed flow used the rule |
+| low | `missed-cronjob` | the CronJob didn't run during the recording, so nothing is known about its traffic |
+| info | `silent-workload` | the workload had no traffic during the recording |
+| info | `rare-traffic` | the flow was seen only once or twice |
 
-`--fix-output fixes.yaml` writes **additive** policies that allow the blocked traffic. Each one only declares the direction it repairs (`policyTypes: [Ingress]` or `[Egress]`), so applying it never isolates something that is open today. The fixes are re-simulated before they are offered. `--fail-on high` makes it a CI gate, and `-o json` gives machine-readable output.
+`--fix-output fixes.yaml` writes **additive** policies that allow the blocked traffic. Each one only declares the direction it repairs (`policyTypes: [Ingress]` or `[Egress]`), so applying it never isolates something that is open today. The fixes are re-simulated before they are offered. `--fail-on high` makes it a CI gate, `-o markdown` writes a report for a pull request, and `-o json` gives machine-readable output. `info` findings are hidden unless you pass `--min-severity info`.
+
+### In pull requests: the GitHub Action
+
+The action runs `diff` on the policies in the pull request and comments with the observed traffic they would block. The comment is updated on every push.
+
+```yaml
+on:
+  pull_request:
+    paths: [k8s/netpol/**]
+
+permissions:
+  contents: read
+  pull-requests: write # for the comment
+
+jobs:
+  npadvisor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: kevinfinalboss/npadvisor@v0.2.0
+        with:
+          flows: flows.json
+          policies: k8s/netpol/
+          fail-on: high # or medium, low, none
+```
+
+It reads a recording, so commit one or download it in an earlier step. A recording is a map of your workloads, with their labels and addresses, and the comment names the ones in the findings: think twice before using this in a public repository. Pull requests from forks get a read-only token, so there the report only goes to the job summary. See [`action.yml`](action.yml) for every input.
 
 ## `simulate`: what would break?
 
@@ -107,7 +137,7 @@ BLOCKED (ingress)  monitoring/prometheus  shop/cartservice  9090/TCP  shop/carts
 50 flows evaluated against 1 policies: 48 allowed, 2 blocked
 ```
 
-It implements the NetworkPolicy semantics: isolation per direction, `policyTypes` defaulting, additive policies, `podSelector` / `namespaceSelector` (and both combined), `ipBlock` with `except`, protocols, `endPort` and named ports. When it can't evaluate something exactly, it warns instead of guessing. `--live` adds the policies currently in the cluster, and `--fail-on-block` exits with `2` for CI.
+It implements the NetworkPolicy semantics: isolation per direction, `policyTypes` defaulting, additive policies, `podSelector` / `namespaceSelector` (and both combined), `ipBlock` with `except`, protocols, `endPort` and named ports. Cluster admin policies are evaluated too, in their tiers: `ClusterNetworkPolicy`, and the older `AdminNetworkPolicy` and `BaselineAdminNetworkPolicy`. When it can't evaluate something exactly, it warns instead of guessing. `--live` adds the policies currently in the cluster, and `--fail-on-block` exits with `2` for CI.
 
 ## `generate`: least privilege from real traffic
 
@@ -120,6 +150,8 @@ npadvisor generate -f monday.json -f batch-night.json  # merge several recording
 - **Stable selectors.** It uses `app.kubernetes.io/name`(+`instance`), `app`, `k8s-app`… and never per-pod or per-rollout labels (`pod-template-hash`, `statefulset.kubernetes.io/pod-name`, …).
 - **Cross-namespace peers** use the immutable `kubernetes.io/metadata.name` label.
 - **Short policies.** Peers sharing the same ports are merged into one rule. A workload talking to many public addresses (P2P, crawlers) gets a single `0.0.0.0/0` block that excludes private ranges, with a warning (`--collapse-external`).
+- **Names instead of addresses.** On Cilium, egress to a host whose DNS name was recorded is allowed by name ([details](#cilium)).
+- **Blind spots.** It warns about CronJobs that didn't run during the recording, workloads that had no traffic, and flows seen only once or twice.
 - **Safe defaults.** System namespaces (`kube-system`, `kube-public`, `kube-node-lease`) are left alone unless named with `-n`.
 - **Deterministic output**, so re-running produces clean Git diffs.
 
@@ -138,14 +170,16 @@ Two sources; `--source auto` (the default) uses Hubble when it finds Hubble Rela
 - **What is skipped, and why.** Node-to-pod traffic (kubelet probes) is ignored because CNIs always allow it, and so are Cilium's health traffic and node-to-node traffic. With Hubble, flows the current policies already drop are left out unless `--include-dropped`. A summary at the end says how much was skipped.
 - **Stopping early.** Ctrl-C saves what was recorded so far.
 
-**Permissions.** Both sources read pods, ReplicaSets, Jobs and namespaces to resolve workloads. `hubble` also needs `services` get and `pods/portforward` in the relay's namespace (unless `--hubble-addr`). `conntrack` additionally creates and deletes a namespace and a DaemonSet, follows the agents' logs (`pods/log`), and watches pods, services and nodes cluster-wide. Admission policies (Kyverno, Gatekeeper, PSA exemptions) must allow a `hostNetwork` pod with `NET_ADMIN` in `npadvisor-*` namespaces; with `--agent-image` you can point at a mirror if nodes can't pull from `ghcr.io`.
+**Permissions.** Both sources read pods, ReplicaSets, Jobs and namespaces to resolve workloads, and list Deployments, StatefulSets, DaemonSets and CronJobs to know which ones had no traffic (without that permission, `record` warns and goes on). `hubble` also needs `services` get and `pods/portforward` in the relay's namespace (unless `--hubble-addr`). `conntrack` additionally creates and deletes a namespace and a DaemonSet, follows the agents' logs (`pods/log`), and watches pods, services and nodes cluster-wide. Admission policies (Kyverno, Gatekeeper, PSA exemptions) must allow a `hostNetwork` pod with `NET_ADMIN` in `npadvisor-*` namespaces; with `--agent-image` you can point at a mirror if nodes can't pull from `ghcr.io`.
 
 ## Cilium
 
 npadvisor switches to Cilium semantics automatically for Hubble recordings (`--cni auto`; force with `--cni cilium|generic`). The differences matter in practice:
 
 - **On Cilium, `ipBlock` only matches addresses outside the cluster.** It never selects pods, nodes (`host`, `remote-node`), the apiserver (`kube-apiserver`) or the Gateway/Ingress proxy (`ingress`). A NetworkPolicy that "allows the gateway's IP" still blocks it. `generate` puts that traffic into a companion `CiliumNetworkPolicy` with `fromEntities` / `toEntities`, and `simulate` / `diff` flag the trap.
-- **Cilium policies are evaluated:** `CiliumNetworkPolicy` and `CiliumClusterwideNetworkPolicy`, with endpoint selectors (including `k8s:`-prefixed and namespace labels), entities, `toCIDR` / `toCIDRSet` with `except`, ports with `ANY`, L4-only rules, `ingressDeny` / `egressDeny`, `enableDefaultDeny`, and the rule that a present section (even `[{}]`) turns default deny on. `toFQDNs`, `toServices`, L7 rules and host policies aren't evaluated; they are reported as warnings.
+- **Cilium policies are evaluated:** `CiliumNetworkPolicy` and `CiliumClusterwideNetworkPolicy`, with endpoint selectors (including `k8s:`-prefixed and namespace labels), entities, `toCIDR` / `toCIDRSet` with `except`, ports with `ANY`, L4-only rules, `ingressDeny` / `egressDeny`, `enableDefaultDeny`, and the rule that a present section (even `[{}]`) turns default deny on. `toFQDNs` is matched against the DNS names in the recording. `toServices`, L7 rules and host policies aren't evaluated; they are reported as warnings.
+
+- **Egress by DNS name.** An external service's address changes, so an `ipBlock` for it breaks sooner or later. When Hubble knows the name behind an address, `generate` writes a `CiliumNetworkPolicy` with `toFQDNs`, plus the DNS rule Cilium needs to learn the names. Hubble only knows names for pods whose lookups already go through [Cilium's DNS proxy](https://docs.cilium.io/en/stable/security/policy/language/#dns-based); traffic without a name stays an `ipBlock`. Turn it off with `--fqdn=false`.
 
 This was validated against a live k3s + Cilium 1.20 cluster: every flow Cilium forwarded is reported as allowed by the policies deployed there.
 
@@ -181,6 +215,9 @@ This was validated against a live k3s + Cilium 1.20 cluster: every flow Cilium f
 - [x] conntrack collector (ephemeral DaemonSet) for clusters without Hubble
 - [x] kubectl plugin via krew, release binaries and signed images
 - [x] end-to-end test on kind: record, generate, apply, verify enforcement
+- [x] GitHub Action that reviews policy changes in pull requests
+- [x] Egress by DNS name (`toFQDNs`) on Cilium
+- [x] Cluster admin policies (`ClusterNetworkPolicy`) in the simulator
 - [ ] Helm chart for continuous mode (agent + server)
 - [ ] Web UI: communication graph and interactive simulation
 

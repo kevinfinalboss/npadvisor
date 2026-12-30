@@ -1,0 +1,60 @@
+name: npadvisor
+description: Check NetworkPolicy changes against recorded traffic, and comment on the pull request with what they would block
+author: kevinfinalboss
+branding:
+  icon: shield
+  color: blue
+
+inputs:
+  flows:
+    description: Recordings made with `npadvisor record`, one path per line
+    required: true
+  policies:
+    description: Policy files or directories, one path per line
+    required: true
+  fail-on:
+    description: Fail the job if there are findings at this severity or above (low, medium, high), or `none`
+    default: high
+  min-severity:
+    description: Leave findings below this severity out of the report (info, low, medium, high)
+    default: low
+  cni:
+    description: CNI semantics (auto, generic, cilium)
+    default: auto
+  comment:
+    description: "Post the report as a pull request comment, updated on every run. Needs `pull-requests: write`"
+    default: "true"
+  token:
+    description: Token used for the comment
+    default: ${{ github.token }}
+  version:
+    description: npadvisor release to use, such as v0.2.0. Defaults to the version of the action, or the latest release if it isn't pinned to one
+    default: ""
+  binary:
+    description: Use this npadvisor binary instead of downloading a release
+    default: ""
+
+outputs:
+  report:
+    description: Path of the Markdown report
+    value: ${{ steps.run.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - id: run
+      shell: bash
+      # Inputs go through the environment, never into the script text.
+      env:
+        INPUT_FLOWS: ${{ inputs.flows }}
+        INPUT_POLICIES: ${{ inputs.policies }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_MIN_SEVERITY: ${{ inputs.min-severity }}
+        INPUT_CNI: ${{ inputs.cni }}
+        INPUT_COMMENT: ${{ inputs.comment }}
+        INPUT_VERSION: ${{ inputs.version }}
+        INPUT_BINARY: ${{ inputs.binary }}
+        ACTION_REF: ${{ github.action_ref }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        GH_TOKEN: ${{ inputs.token }}
+      run: '"$GITHUB_ACTION_PATH/action/run.sh"'
