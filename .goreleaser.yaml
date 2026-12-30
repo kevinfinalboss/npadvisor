@@ -31,6 +31,10 @@ archives:
 checksum:
   name_template: checksums.txt
 
+# One SPDX SBOM per archive (needs syft, installed by the release workflow).
+sboms:
+  - artifacts: archive
+
 changelog:
   # Commits follow Conventional Commits (see CONTRIBUTING.md).
   sort: asc
