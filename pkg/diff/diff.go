@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/kevinfinalboss/npadvisor/pkg/coverage"
 	"github.com/kevinfinalboss/npadvisor/pkg/flow"
 	"github.com/kevinfinalboss/npadvisor/pkg/generate"
 	"github.com/kevinfinalboss/npadvisor/pkg/policy"
@@ -50,6 +51,9 @@ const (
 	BroadRule           Kind = "broad-rule"
 	UnusedRule          Kind = "unused-rule"
 	EmptyRule           Kind = "empty-rule"
+	MissedCronJob       Kind = "missed-cronjob"
+	SilentWorkload      Kind = "silent-workload"
+	RareTraffic         Kind = "rare-traffic"
 )
 
 // Finding is one thing worth looking at.
@@ -70,6 +74,9 @@ type Options struct {
 	// namespace except ExcludeNamespaces.
 	Namespaces        []string
 	ExcludeNamespaces []string
+	// Workloads is the recording's inventory, to point out what the traffic
+	// doesn't cover. Optional.
+	Workloads []flow.Workload
 }
 
 // DefaultOptions mirror generate's defaults for system namespaces.
@@ -118,8 +125,16 @@ func Run(flows []flow.Flow, set *policy.Set, opts Options) (*Report, error) {
 		side := "ingress of " + r.Flow.Dst.String()
 		if r.Verdict == simulate.BlockedByEgress {
 			side = "egress of " + r.Flow.Src.String()
+		}
+		detail := []string{"by " + strings.Join(r.Isolating, ", ")}
+		switch {
+		case r.Tier == policy.TierAdmin:
+			detail = append(detail, "a namespaced policy can't override the Admin tier: change that policy")
+		case r.Tier == policy.TierBaseline:
+			detail = append(detail, "a NetworkPolicy for the workload would take precedence, but it also isolates it: see `npadvisor generate`")
+		case r.Verdict == simulate.BlockedByEgress:
 			blockedOut = append(blockedOut, r.Flow)
-		} else {
+		default:
 			blockedIn = append(blockedIn, r.Flow)
 		}
 		rep.Findings = append(rep.Findings, Finding{
@@ -127,7 +142,7 @@ func Run(flows []flow.Flow, set *policy.Set, opts Options) (*Report, error) {
 			Kind:     BlockedTraffic,
 			Subject:  r.Flow.String(),
 			Message:  "observed traffic would be blocked at the " + side,
-			Detail:   []string{"by " + strings.Join(r.Isolating, ", ")},
+			Detail:   detail,
 		})
 	}
 
@@ -198,7 +213,35 @@ func Run(flows []flow.Flow, set *policy.Set, opts Options) (*Report, error) {
 		}
 	}
 
-	// 4. Fixes for the blocked traffic, verified by simulation.
+	// 4. What the recording doesn't cover.
+	cov := coverage.Analyze(flows, opts.Workloads, include)
+	for _, w := range cov.MissedCronJobs {
+		rep.Findings = append(rep.Findings, Finding{
+			Severity: Low,
+			Kind:     MissedCronJob,
+			Subject:  w.Key(),
+			Message:  "didn't run during the recording (" + w.Schedule + "): whether the policies allow its traffic is unknown",
+			Detail:   []string{"record while it runs and add that recording with another -f"},
+		})
+	}
+	for _, w := range cov.Silent {
+		rep.Findings = append(rep.Findings, Finding{
+			Severity: Info,
+			Kind:     SilentWorkload,
+			Subject:  w.Key(),
+			Message:  "the " + w.Kind + " had no traffic during the recording: whether the policies suit it is unknown",
+		})
+	}
+	for _, f := range cov.Rare {
+		rep.Findings = append(rep.Findings, Finding{
+			Severity: Info,
+			Kind:     RareTraffic,
+			Subject:  f.String(),
+			Message:  "seen only " + plural(int(f.Count), "time") + " during the recording",
+		})
+	}
+
+	// 5. Fixes for the blocked traffic, verified by simulation.
 	rep.Fixes = &policy.Set{}
 	for dir, fl := range map[string][]flow.Flow{"ingress": blockedIn, "egress": blockedOut} {
 		if len(fl) == 0 {

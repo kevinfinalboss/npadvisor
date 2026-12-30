@@ -196,13 +196,39 @@
       },
       "dst": {
         "kind": "External",
-        "ip": "203.0.113.25"
+        "ip": "203.0.113.25",
+        "names": [
+          "smtp.example.com"
+        ]
       },
       "port": 587,
       "protocol": "TCP",
       "count": 3,
       "firstSeen": "2026-12-20T01:00:00Z",
       "lastSeen": "2026-12-20T02:00:00Z"
+    }
+  ],
+  "workloads": [
+    {
+      "namespace": "dashboard",
+      "name": "dashboard",
+      "kind": "Deployment"
+    },
+    {
+      "namespace": "monitoring",
+      "name": "victoria-metrics",
+      "kind": "Deployment"
+    },
+    {
+      "namespace": "vault",
+      "name": "backup",
+      "kind": "CronJob",
+      "schedule": "0 3 * * 0"
+    },
+    {
+      "namespace": "vault",
+      "name": "vaultwarden",
+      "kind": "Deployment"
     }
   ]
 }
